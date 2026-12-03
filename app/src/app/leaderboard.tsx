@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    Pressable,
+    ScrollView,
     FlatList,
     Image,
     RefreshControl,
     SafeAreaView,
     StyleSheet,
     Text,
+    TextInput,
     View,
 } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
 // Set this to the URL where the Spring Boot backend is running.
-const API_BASE_URL = 'http://localhost:8080';
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
 type Duck = {
     duckId: number;
@@ -28,6 +35,12 @@ export default function LeaderboardScreen() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const [duckName, setDuckName] = useState('');
+    const [imageLink, setImageLink] = useState('');
+    const [description, setDescription] = useState('');
+    const [creatorId, setCreatorId] = useState('');
 
     const fetchDucks = useCallback(async (isRefresh = false) => {
         if (isRefresh) {
@@ -57,6 +70,54 @@ export default function LeaderboardScreen() {
         setLoading(false);
         setRefreshing(false);
     }, []);
+
+    const createDuck = async () => {
+        if (!duckName.trim() || !imageLink.trim() || !description.trim() || !creatorId.trim()) {
+            Alert.alert('Missing information', 'Please complete every field.');
+            return;
+        }
+
+        const parsedCreatorId = Number(creatorId);
+        if (!Number.isInteger(parsedCreatorId)) {
+            Alert.alert('Invalid creator ID', 'Creator ID must be a whole number.');
+            return;
+        }
+
+        setCreating(true);
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/v1/ducks`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    name: duckName.trim(),
+                    image_link: imageLink.trim(),
+                    description: description.trim(),
+                    creator_id: parsedCreatorId,
+                }),
+            });
+
+            if (!response.ok) {
+                const responseBody = await response.text();
+                throw new Error(responseBody || `Request failed with status ${response.status}`);
+            }
+
+            setDuckName('');
+            setImageLink('');
+            setDescription('');
+            setCreatorId('');
+            setShowCreateModal(false);
+            await fetchDucks();
+        } catch (requestError) {
+            Alert.alert(
+                'Could not create duck',
+                requestError instanceof Error ? requestError.message : 'Please try again.',
+            );
+        } finally {
+            setCreating(false);
+        }
+    };
 
     useEffect(() => {
         void fetchDucks();
@@ -90,10 +151,20 @@ export default function LeaderboardScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={() => void fetchDucks(true)}
-                        tintColor={Colors.light}
+                        tintColor={Colors.light.tint}
                     />
                 }
-                ListHeaderComponent={<Text style={styles.title}>Duck Leaderboard</Text>}
+                ListHeaderComponent={
+                    <View style={styles.header}>
+                        <Text style={styles.title}>Duck Leaderboard</Text>
+                        <Pressable
+                            style={styles.createButton}
+                            onPress={() => setShowCreateModal(true)}
+                        >
+                            <Text style={styles.createButtonText}>+ Create Duck</Text>
+                        </Pressable>
+                    </View>
+                }
                 ListEmptyComponent={<Text style={styles.statusText}>No ducks have been rated yet.</Text>}
                 renderItem={({ item, index }) => (
                     <View style={styles.card}>
@@ -115,6 +186,79 @@ export default function LeaderboardScreen() {
                     </View>
                 )}
             />
+
+            <Modal
+                visible={showCreateModal}
+                animationType="slide"
+                transparent
+                onRequestClose={() => setShowCreateModal(false)}
+            >
+                <KeyboardAvoidingView
+                    style={styles.modalBackdrop}
+                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                >
+                    <ScrollView contentContainerStyle={styles.modalScrollContent}>
+                        <View style={styles.modalCard}>
+                            <Text style={styles.modalTitle}>Create a Duck</Text>
+                            <Text style={styles.modalSubtitle}>
+                                Add the information for your new duck.
+                            </Text>
+
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Duck name"
+                                value={duckName}
+                                onChangeText={setDuckName}
+                                autoCapitalize="words"
+                            />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Image URL"
+                                value={imageLink}
+                                onChangeText={setImageLink}
+                                autoCapitalize="none"
+                                keyboardType="url"
+                            />
+                            <TextInput
+                                style={[styles.input, styles.multilineInput]}
+                                placeholder="Description"
+                                value={description}
+                                onChangeText={setDescription}
+                                multiline
+                                textAlignVertical="top"
+                            />
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Creator ID"
+                                value={creatorId}
+                                onChangeText={setCreatorId}
+                                keyboardType="number-pad"
+                            />
+
+                            <View style={styles.modalActions}>
+                                <Pressable
+                                    style={styles.cancelButton}
+                                    onPress={() => setShowCreateModal(false)}
+                                    disabled={creating}
+                                >
+                                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                                </Pressable>
+                                <Pressable
+                                    style={[styles.submitButton, creating && styles.disabledButton]}
+                                    onPress={() => void createDuck()}
+                                    disabled={creating}
+                                >
+                                    {creating ? (
+                                        <ActivityIndicator color="#FFFFFF" />
+                                    ) : (
+                                        <Text style={styles.submitButtonText}>Create</Text>
+                                    )}
+                                </Pressable>
+                            </View>
+                        </View>
+                    </ScrollView>
+                </KeyboardAvoidingView>
+            </Modal>
         </SafeAreaView>
     );
 }
@@ -142,9 +286,23 @@ const styles = StyleSheet.create({
         padding: 20,
     },
     title: {
-        marginBottom: 8,
         color: Colors.light.text,
         fontSize: 28,
+        fontWeight: '700',
+    },
+    header: {
+        gap: 12,
+        marginBottom: 8,
+    },
+    createButton: {
+        alignItems: 'center',
+        paddingVertical: 12,
+        borderRadius: 10,
+        backgroundColor: Colors.light.tint,
+    },
+    createButtonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
         fontWeight: '700',
     },
     card: {
@@ -162,7 +320,7 @@ const styles = StyleSheet.create({
     },
     rank: {
         width: 30,
-        color: Colors.light,
+        color: Colors.light.tint,
         fontSize: 18,
         fontWeight: '700',
         textAlign: 'center',
@@ -194,7 +352,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
     },
     score: {
-        color: Colors.light,
+        color: Colors.light.tint,
         fontSize: 13,
         fontWeight: '600',
     },
@@ -209,4 +367,77 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         textAlign: 'center',
     },
+    modalBackdrop: {
+        flex: 1,
+        justifyContent: 'flex-end',
+        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    },
+    modalScrollContent: {
+        flexGrow: 1,
+        justifyContent: 'flex-end',
+    },
+    modalCard: {
+        gap: 12,
+        padding: 24,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        backgroundColor: '#FFFFFF',
+    },
+    modalTitle: {
+        color: Colors.light.text,
+        fontSize: 24,
+        fontWeight: '700',
+    },
+    modalSubtitle: {
+        marginBottom: 4,
+        color: '#6B7280',
+    },
+    input: {
+        minHeight: 48,
+        paddingHorizontal: 14,
+        borderWidth: 1,
+        borderColor: '#D1D5DB',
+        borderRadius: 10,
+        color: Colors.light.text,
+        backgroundColor: '#F9FAFB',
+        fontSize: 16,
+    },
+    multilineInput: {
+        minHeight: 96,
+        paddingTop: 12,
+    },
+    modalActions: {
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: 4,
+    },
+    cancelButton: {
+        flex: 1,
+        alignItems: 'center',
+        paddingVertical: 14,
+        borderRadius: 10,
+        backgroundColor: '#E5E7EB',
+    },
+    cancelButtonText: {
+        color: '#374151',
+        fontSize: 16,
+        fontWeight: '700',
+    },
+    submitButton: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: 48,
+        borderRadius: 10,
+        backgroundColor: Colors.light.tint,
+    },
+    submitButtonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '700',
+    },
+    disabledButton: {
+        opacity: 0.65,
+    },
 });
+
