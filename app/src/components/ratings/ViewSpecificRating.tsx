@@ -1,8 +1,8 @@
-import {ActivityIndicator, Button, FlatList, StyleSheet, View} from "react-native";
+import {ActivityIndicator, Button, StyleSheet} from "react-native";
 import {getRating, RatingResponse} from "@/services/ratings-api";
 import {useState} from "react";
-import {ThemedView} from "@/components/themed-view";
-import {ThemedText} from "@/components/themed-text";
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsStyles} from "./ratings-theme";
+import {RatingResponseCard} from "./RatingResponseCard";
 import {BottomTabInset, MaxContentWidth, Spacing} from "@/constants/theme";
 import {TextInput, useNativeState} from "@expo/ui";
 
@@ -58,7 +58,7 @@ export default function ViewRatingModule() {
             User Id
           </ThemedText>
           <TextInput
-              // style={styles.input}
+            style={ratingsStyles.input}
               placeholder="eg. 1"
               value={userId}
           />
@@ -67,7 +67,8 @@ export default function ViewRatingModule() {
             Duck Id
           </ThemedText>
           <TextInput
-              placeholder="eg. 2"
+            style={ratingsStyles.input}
+            placeholder="eg. 2"
               value={duckId}
           />
 
@@ -89,13 +90,7 @@ function ratingRow(item: RatingResponse | undefined) {
   if (item == undefined) {
     return (<ThemedText themeColor="textSecondary">Error: Row is missing</ThemedText>)
   }
-  return (
-      <ThemedView style={styles.listRow}>
-        <ThemedText>
-          user_id:{item.userId}, duck_id:{item.duckId}, isPositive:{item.isPositive ? 'true' : 'false'}
-        </ThemedText>
-      </ThemedView>
-  )
+  return <RatingResponseCard rating={item} title="Get response" />;
 }
 
 const styles = StyleSheet.create({
@@ -114,13 +109,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.three,
-    backgroundColor: '#333',
   },
   title: {
     textAlign: 'center',
     paddingBottom: 30
   },
-  listRow: {
-    backgroundColor: 'transparent',
-  }
 });

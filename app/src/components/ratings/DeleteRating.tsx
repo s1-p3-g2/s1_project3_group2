@@ -2,8 +2,7 @@ import {ActivityIndicator, Button, StyleSheet} from 'react-native';
 import {TextInput, useNativeState} from '@expo/ui';
 import {useState} from 'react';
 import {deleteRating} from '@/services/ratings-api';
-import {ThemedText} from '@/components/themed-text';
-import {ThemedView} from '@/components/themed-view';
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsStyles} from './ratings-theme';
 
 export default function DeleteRatingModule() {
   const userId = useNativeState('');
@@ -35,13 +34,18 @@ export default function DeleteRatingModule() {
     <ThemedView style={styles.container}>
       <ThemedText type="subtitle">Delete Any Rating</ThemedText>
       <ThemedText>User Id</ThemedText>
-      <TextInput placeholder="eg. 1" value={userId} />
+      <TextInput style={ratingsStyles.input} placeholder="eg. 1" value={userId} />
       <ThemedText>Duck Id</ThemedText>
-      <TextInput placeholder="eg. 2" value={duckId} />
+      <TextInput style={ratingsStyles.input} placeholder="eg. 2" value={duckId} />
       <Button title="Delete Rating" disabled={loading} onPress={removeRating} />
       {loading && <ActivityIndicator />}
       {error && <ThemedText themeColor="textSecondary">Error: {error}</ThemedText>}
-      {message && <ThemedText>{message}</ThemedText>}
+      {message && (
+        <ThemedView style={ratingsStyles.response}>
+          <ThemedText style={ratingsStyles.responseLabel}>Delete response</ThemedText>
+          <ThemedText style={ratingsStyles.positive}>{message}</ThemedText>
+        </ThemedView>
+      )}
     </ThemedView>
   );
 }

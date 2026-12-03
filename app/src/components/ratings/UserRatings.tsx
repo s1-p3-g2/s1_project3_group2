@@ -1,4 +1,4 @@
-import {ActivityIndicator, Button, FlatList, StyleSheet} from 'react-native';
+import {ActivityIndicator, Button, StyleSheet} from 'react-native';
 import {TextInput, useNativeState} from '@expo/ui';
 import {useState} from 'react';
 import {
@@ -10,92 +10,150 @@ import {
   RatingResponse,
 } from '@/services/ratings-api';
 import {RadioGroup} from '@/components/CustomRadioSelect';
-import {ThemedText} from '@/components/themed-text';
-import {ThemedView} from '@/components/themed-view';
+import {RatingResponseCard} from './RatingResponseCard';
+import {RatingsText, RatingsView, ratingsStyles} from './ratings-theme';
 
 type RatingChoice = 'true' | 'false';
 
 export default function UserRatingsModule() {
-  const duckId = useNativeState('');
-  const [isPositive, setIsPositive] = useState(true);
+  const getDuckId = useNativeState('');
+  const createDuckId = useNativeState('');
+  const updateDuckId = useNativeState('');
+  const deleteDuckId = useNativeState('');
+  const [createPositive, setCreatePositive] = useState(true);
+  const [updatePositive, setUpdatePositive] = useState(true);
   const [ratings, setRatings] = useState<RatingResponse[]>([]);
-  const [rating, setRating] = useState<RatingResponse>();
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<string>();
-  const [error, setError] = useState<string>();
+  const [getResponse, setGetResponse] = useState<RatingResponse>();
+  const [createResponse, setCreateResponse] = useState<RatingResponse>();
+  const [updateResponse, setUpdateResponse] = useState<RatingResponse>();
+  const [deleteResponse, setDeleteResponse] = useState<string>();
+  const [loadingAction, setLoadingAction] = useState<string>();
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  function parseDuckId() {
-    const value = Number.parseInt(duckId.get(), 10);
-    if (!Number.isInteger(value) || value <= 0) {
+  function parseDuckId(value: string) {
+    const duckId = Number.parseInt(value, 10);
+    if (!Number.isInteger(duckId) || duckId <= 0) {
       throw new Error('Duck Id must be a positive number.');
     }
-    return value;
+    return duckId;
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: string, callback: () => Promise<void>) {
     try {
-      setLoading(true);
-      setError(undefined);
-      setMessage(undefined);
-      await action();
+      setLoadingAction(action);
+      setErrors((current) => ({...current, [action]: ''}));
+      await callback();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setErrors((current) => ({
+        ...current,
+        [action]: err instanceof Error ? err.message : 'Unknown error',
+      }));
     } finally {
-      setLoading(false);
+      setLoadingAction(undefined);
     }
+  }
+
+  function errorFor(action: string) {
+    return errors[action] ? <RatingsText style={ratingsStyles.error}>Error: {errors[action]}</RatingsText> : null;
   }
 
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="subtitle">My Ratings</ThemedText>
-      <ThemedText>These actions use the authenticated user API.</ThemedText>
+    <RatingsView>
+      <RatingsText type="subtitle">My Ratings</RatingsText>
+      <RatingsText themeColor="textSecondary">Each authenticated-user operation has its own input and response.</RatingsText>
 
-      <Button title="Load My Ratings" disabled={loading} onPress={() => run(async () => {
-        setRatings(await getMyRatings());
-      })} />
+      <RatingsView style={styles.operationBox}>
+        <RatingsText type="subtitle">List all my ratings</RatingsText>
+        <RatingsText themeColor="textSecondary">Returns every rating under the signed-in account.</RatingsText>
+        <Button title="Load My Ratings" disabled={Boolean(loadingAction)} onPress={() => run('list', async () => {
+          setRatings(await getMyRatings());
+        })} />
+        {loadingAction === 'list' && <ActivityIndicator />}
+        {errorFor('list')}
+        <RatingsView style={ratingsStyles.response}>
+          <RatingsText style={ratingsStyles.responseLabel}>List response</RatingsText>
+          <RatingsText style={ratingsStyles.responseValue}>{ratings.length} rating(s) found</RatingsText>
+          {ratings.length === 0
+            ? <RatingsText themeColor="textSecondary">No ratings returned.</RatingsText>
+            : ratings.map((rating) => <RatingResponseCard key={`${rating.userId}-${rating.duckId}`} rating={rating} title="Account rating" />)}
+        </RatingsView>
+      </RatingsView>
 
-      <ThemedText>Duck Id</ThemedText>
-      <TextInput placeholder="eg. 2" value={duckId} />
-      <RadioGroup<RatingChoice>
-        options={[{label: 'Positive', value: 'true'}, {label: 'Negative', value: 'false'}]}
-        selectedValue={isPositive ? 'true' : 'false'}
-        onSelect={(value) => setIsPositive(value === 'true')}
-      />
+      <RatingsView style={styles.operationBox}>
+        <RatingsText type="subtitle">Get my rating</RatingsText>
+        <RatingsText>Duck Id</RatingsText>
+        <TextInput style={ratingsStyles.input} placeholder="eg. 2" value={getDuckId} />
+        <Button title="Get My Rating" disabled={Boolean(loadingAction)} onPress={() => run('get', async () => {
+          setGetResponse(await getMyRating(parseDuckId(getDuckId.get())));
+        })} />
+        {loadingAction === 'get' && <ActivityIndicator />}
+        {errorFor('get')}
+        {getResponse && <RatingResponseCard rating={getResponse} title="Get response" />}
+      </RatingsView>
 
-      <ThemedView style={styles.actions}>
-        <Button title="Get My Rating" disabled={loading} onPress={() => run(async () => {
-          setRating(await getMyRating(parseDuckId()));
+      <RatingsView style={styles.operationBox}>
+        <RatingsText type="subtitle">Create my rating</RatingsText>
+        <RatingsText>Duck Id</RatingsText>
+        <TextInput style={ratingsStyles.input} placeholder="eg. 2" value={createDuckId} />
+        <RadioGroup<RatingChoice>
+          options={[{label: 'Positive', value: 'true'}, {label: 'Negative', value: 'false'}]}
+          selectedValue={createPositive ? 'true' : 'false'}
+          onSelect={(value) => setCreatePositive(value === 'true')}
+        />
+        <Button title="Create My Rating" disabled={Boolean(loadingAction)} onPress={() => run('create', async () => {
+          setCreateResponse(await postMyRating(parseDuckId(createDuckId.get()), createPositive));
         })} />
-        <Button title="Create My Rating" disabled={loading} onPress={() => run(async () => {
-          setRating(await postMyRating(parseDuckId(), isPositive));
-        })} />
-        <Button title="Update My Rating" disabled={loading} onPress={() => run(async () => {
-          setRating(await putMyRating(parseDuckId(), isPositive));
-        })} />
-        <Button title="Delete My Rating" disabled={loading} onPress={() => run(async () => {
-          await deleteMyRating(parseDuckId());
-          setRating(undefined);
-          setMessage('Rating deleted.');
-        })} />
-      </ThemedView>
+        {loadingAction === 'create' && <ActivityIndicator />}
+        {errorFor('create')}
+        {createResponse && <RatingResponseCard rating={createResponse} title="Create response" />}
+      </RatingsView>
 
-      {loading && <ActivityIndicator />}
-      {error && <ThemedText themeColor="textSecondary">Error: {error}</ThemedText>}
-      {message && <ThemedText>{message}</ThemedText>}
-      {rating && <RatingRow item={rating} />}
-      {ratings.length > 0 && (
-        <FlatList data={ratings} renderItem={({item}) => <RatingRow item={item} />}
-          keyExtractor={(item) => `${item.userId}-${item.duckId}`} />
-      )}
-    </ThemedView>
+      <RatingsView style={styles.operationBox}>
+        <RatingsText type="subtitle">Update my rating</RatingsText>
+        <RatingsText>Duck Id</RatingsText>
+        <TextInput style={ratingsStyles.input} placeholder="eg. 2" value={updateDuckId} />
+        <RadioGroup<RatingChoice>
+          options={[{label: 'Positive', value: 'true'}, {label: 'Negative', value: 'false'}]}
+          selectedValue={updatePositive ? 'true' : 'false'}
+          onSelect={(value) => setUpdatePositive(value === 'true')}
+        />
+        <Button title="Update My Rating" disabled={Boolean(loadingAction)} onPress={() => run('update', async () => {
+          setUpdateResponse(await putMyRating(parseDuckId(updateDuckId.get()), updatePositive));
+        })} />
+        {loadingAction === 'update' && <ActivityIndicator />}
+        {errorFor('update')}
+        {updateResponse && <RatingResponseCard rating={updateResponse} title="Update response" />}
+      </RatingsView>
+
+      <RatingsView style={styles.operationBox}>
+        <RatingsText type="subtitle">Delete my rating</RatingsText>
+        <RatingsText>Duck Id</RatingsText>
+        <TextInput style={ratingsStyles.input} placeholder="eg. 2" value={deleteDuckId} />
+        <Button title="Delete My Rating" disabled={Boolean(loadingAction)} onPress={() => run('delete', async () => {
+          await deleteMyRating(parseDuckId(deleteDuckId.get()));
+          setDeleteResponse('Rating deleted successfully.');
+        })} />
+        {loadingAction === 'delete' && <ActivityIndicator />}
+        {errorFor('delete')}
+        {deleteResponse && (
+          <RatingsView style={ratingsStyles.response}>
+            <RatingsText style={ratingsStyles.responseLabel}>Delete response</RatingsText>
+            <RatingsText style={ratingsStyles.positive}>{deleteResponse}</RatingsText>
+          </RatingsView>
+        )}
+      </RatingsView>
+    </RatingsView>
   );
 }
 
-function RatingRow({item}: {item: RatingResponse}) {
-  return <ThemedText>duck_id: {item.duckId}, isPositive: {item.isPositive ? 'true' : 'false'}</ThemedText>;
-}
-
 const styles = StyleSheet.create({
-  container: {width: '100%', gap: 12},
-  actions: {gap: 8},
+  operationBox: {
+    width: '100%',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#477B9E',
+    backgroundColor: '#173A59',
+    gap: 12,
+  },
 });
