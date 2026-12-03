@@ -1,9 +1,15 @@
 package org.example.backend;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.example.backend.users.UserService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -20,6 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class AuthCheckController {
 
+  private static final String EXPO_WEB_ORIGIN = "http://localhost:8081";
+  private static final String PENDING_TOKEN = "pendingAccessToken";
+
+  private final Object tokenCollectionLock = new Object();
   private final UserService userService;
 
   /**
@@ -49,5 +59,44 @@ public class AuthCheckController {
         "providerUserId", user.getAuthSub(),
         "isAdmin", user.isAdmin(),
         "email", user.getEmail());
+  }
+
+  /**
+   * Collects the access token saved during a successful OAuth login.
+   *
+   * @param request the browser request carrying the session cookie
+   * @param authentication the signed-in OAuth user
+   * @return the pending token, or an error if it cannot be collected
+   */
+  @PostMapping("/api/auth/token")
+  public ResponseEntity<Map<String, String>> collectToken(
+      HttpServletRequest request, Authentication authentication) {
+    if (!EXPO_WEB_ORIGIN.equals(request.getHeader("Origin"))) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN)
+          .cacheControl(CacheControl.noStore())
+          .body(Map.of("message", "Token collection requires the Expo Web origin."));
+    }
+
+    var session = request.getSession(false);
+    if (session == null
+        || !(authentication instanceof OAuth2AuthenticationToken oauth)
+        || !oauth.isAuthenticated()) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+          .cacheControl(CacheControl.noStore())
+          .body(Map.of("message", "OAuth sign-in is required."));
+    }
+
+    synchronized (tokenCollectionLock) {
+      if (!(session.getAttribute(PENDING_TOKEN) instanceof String accessToken)) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .cacheControl(CacheControl.noStore())
+            .body(Map.of("message", "No access token is pending. Sign in again."));
+      }
+
+      session.removeAttribute(PENDING_TOKEN);
+      return ResponseEntity.ok()
+          .cacheControl(CacheControl.noStore())
+          .body(Map.of("access_token", accessToken, "token_type", "Bearer"));
+    }
   }
 }
