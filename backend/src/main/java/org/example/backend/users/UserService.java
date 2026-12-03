@@ -17,8 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
  * i think the most important methods here are isAdmin() and findUser() and requireAdmin
  *
  * @author Victoria Ha
- * @version 0.1.0
- * @since 11/9/2026
+ * @version 0.1.3
+ * @since 12/2/2026
  */
 @Service
 public class UserService {
@@ -37,15 +37,14 @@ public class UserService {
   /**
    * Finds a user by their OAuth provider identity.
    *
-   * @param provider       the OAuth provider
-   * @param providerUserId the provider-specific user ID
+   * @param userId the database user ID
    * @return the matching database user
    * @throws ResponseStatusException if no matching user exists
    */
   // User lookup
-  public User findUser(String provider, String providerUserId) {
+  public User findUser(Long userId) {
     return userRepository
-        .findByProviderAndAuthSub(provider, providerUserId)
+        .findById(userId)
         .orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
   }
@@ -96,16 +95,14 @@ public class UserService {
   }
 
   /**
-   * Checks the stored administrator status for a provider identity.
+   * Checks the stored administrator status for a user.
    *
-   * @param provider       the OAuth provider
-   * @param providerUserId the provider-specific user ID
+   * @param userId the database user ID
    * @return true if the user exists and has administrator access
    */
-  // admin check
-  public boolean isAdmin(String provider, String providerUserId) {
+  public boolean isAdmin(Long userId) {
     return userRepository
-        .findByProviderAndAuthSub(provider, providerUserId)
+        .findById(userId)
         .map(User::isAdmin)
         .orElse(false);
   }
@@ -135,23 +132,15 @@ public class UserService {
    * @param admin          whether the target should have administrator access
    * @throws ResponseStatusException if the caller is not authorized or the target does not exist
    */
-  // majorly important maybe don't touch without telling someone.
-  // this method makes or breaks about 70% of the functionality of the coming issues.
   @Transactional
   public void changeAdminStatus(
       Authentication authentication, Long targetUserId, boolean admin) {
     requireAdmin(authentication);
 
-    User targetUser =
-        userRepository
-            .findById(targetUserId)
-            .orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-
+    User targetUser = findUser(targetUserId);
     targetUser.setAdmin(admin);
     userRepository.save(targetUser);
   }
-
   /**
    * Lists stored user profiles for an administrator.
    *

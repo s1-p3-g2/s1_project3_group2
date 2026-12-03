@@ -38,64 +38,50 @@ class UserServiceTest {
     void findUserReturnsMatchingUser() {
         User user = mock(User.class);
 
-        when(repository.findByProviderAndAuthSub("github", "123"))
-                .thenReturn(Optional.of(user));
+        when(repository.findById(1L)).thenReturn(Optional.of(user));
 
-        User result = service.findUser("github", "123");
+        User result = service.findUser(1L);
 
         assertSame(user, result);
     }
 
     @Test
     void findUserThrowsNotFoundWhenUserDoesNotExist() {
-        when(repository.findByProviderAndAuthSub("github", "123"))
-                .thenReturn(Optional.empty());
+        when(repository.findById(1L)).thenReturn(Optional.empty());
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.findUser("github", "123")
+            ResponseStatusException.class,
+            () -> service.findUser(1L)
         );
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
-    }
-
-    @Test
-    void findUserDistinguishesProvidersWithTheSameUserId() {
-        User githubUser = mock(User.class);
-        User googleUser = mock(User.class);
-
-        when(repository.findByProviderAndAuthSub("github", "123"))
-                .thenReturn(Optional.of(githubUser));
-
-        when(repository.findByProviderAndAuthSub("google", "123"))
-                .thenReturn(Optional.of(googleUser));
-
-        assertSame(githubUser, service.findUser("github", "123"));
-        assertSame(googleUser, service.findUser("google", "123"));
     }
 
     // ---------- Checking admin status ----------
 
     @Test
     void isAdminReturnsFalseWhenUserDoesNotExist() {
-        when(repository.findByProviderAndAuthSub("github", "123"))
-                .thenReturn(Optional.empty());
+        when(repository.findById(1L)).thenReturn(Optional.empty());
 
-        assertFalse(service.isAdmin("github", "123"));
+        assertFalse(service.isAdmin(1L));
     }
 
     @Test
     void isAdminReturnsFalseForRegularUser() {
-        mockSignedInUser(false);
+        User user = mock(User.class);
+        when(repository.findById(1L)).thenReturn(Optional.of(user));
+        when(user.isAdmin()).thenReturn(false);
 
-        assertFalse(service.isAdmin("github", "123"));
+        assertFalse(service.isAdmin(1L));
     }
 
     @Test
     void isAdminReturnsTrueForAdministrator() {
-        mockSignedInUser(true);
+        User user = mock(User.class);
+        when(repository.findById(1L)).thenReturn(Optional.of(user));
+        when(user.isAdmin()).thenReturn(true);
 
-        assertTrue(service.isAdmin("github", "123"));
+        assertTrue(service.isAdmin(1L));
     }
 
     // ---------- Listing users ----------
