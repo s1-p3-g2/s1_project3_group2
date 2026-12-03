@@ -19,9 +19,10 @@ From the repository root, create the ignored environment file:
 Copy-Item .env.example .env
 ```
 
-```bash
-cp .env.example .env
-```
+Note if you have problems with npm do not run npm audit fix --force
+it will cause the entire library to be unusable.
+
+The Expo development server displays options for opening the app:
 
 The example file contains safe local database values and placeholder OAuth values. Do not replace `.env` with credentials from source control or commit it.
 
