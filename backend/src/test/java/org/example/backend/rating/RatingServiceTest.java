@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -14,13 +15,17 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.example.backend.duck.Duck;
+import org.example.backend.duck.DuckRepository;
 import org.example.backend.rating.dtos.DuckRankingResponse;
 import org.example.backend.rating.dtos.RatingRequest;
 import org.example.backend.rating.dtos.RatingResponse;
+import org.example.backend.users.User;
+import org.example.backend.users.UserRepository;
+import org.example.backend.users.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,7 +34,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.test.util.AssertionErrors;
+import org.springframework.security.core.Authentication;
 
 // Source: https://stackoverflow.com/questions/75482134/generating-unit-tests-for-my-service-implementations-on-the-spring-boot-applicat
 
@@ -42,6 +47,18 @@ public class RatingServiceTest {
   @Mock
   private RatingRepository ratingRepository;
 
+  @Mock
+  private UserService userService;
+
+  @Mock
+  private UserRepository userRepository;
+
+  @Mock
+  private DuckRepository duckRepository;
+
+  @Mock
+  private Authentication auth;
+
   @Test
   void getRatingTest() {
     Rating rating = new Rating(1, 1, false);
@@ -50,7 +67,7 @@ public class RatingServiceTest {
     when(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(1, 1))
         .thenReturn(Optional.of(rating));
 
-    RatingResponse result = ratingService.getRating(1, 1);
+    RatingResponse result = ratingService.getRating(1, 1, auth);
 
     assertEquals(response, result, "getRating check");
 
@@ -60,7 +77,7 @@ public class RatingServiceTest {
     // Tests non-existent get
     assertThrows(
         RuntimeException.class,
-        () -> ratingService.getRating(1, 2)
+        () -> ratingService.getRating(1, 2, auth)
     );
   }
 
@@ -82,7 +99,7 @@ public class RatingServiceTest {
 
     when(ratingRepository.findAll(pageable)).thenReturn(page);
 
-    Page<RatingResponse> result = ratingService.getRatings(pageable);
+    Page<RatingResponse> result = ratingService.getRatings(pageable, auth);
 
     assertEquals(2, result.getContent().size());
     assertEquals(2L, result.getTotalElements());
@@ -112,7 +129,7 @@ public class RatingServiceTest {
 
     when(ratingRepository.findByRatingId_DuckId(1, pageable)).thenReturn(page);
 
-    Page<RatingResponse> result = ratingService.getRatingsByDuck(1, pageable);
+    Page<RatingResponse> result = ratingService.getRatingsByDuck(1, pageable, auth);
 
     assertEquals(2, result.getContent().size());
     assertEquals(2L, result.getTotalElements());
@@ -142,7 +159,7 @@ public class RatingServiceTest {
 
     when(ratingRepository.findByRatingId_UserId(2, pageable)).thenReturn(page);
 
-    Page<RatingResponse> result = ratingService.getRatingsByUser(2, pageable);
+    Page<RatingResponse> result = ratingService.getRatingsByUser(2, pageable, auth);
 
     assertEquals(2, result.getContent().size());
     assertEquals(2L, result.getTotalElements());
@@ -218,6 +235,9 @@ public class RatingServiceTest {
   void createRatingOnsNewTest() {
     Rating rating = new Rating(5,5,false);
 
+    when(userRepository.findById(5L)).thenReturn(Optional.of(mock(User.class)));
+    when(duckRepository.findById(5)).thenReturn(Optional.of(mock(Duck.class)));
+
     // Mock a non-existent rating
     when(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(5,5))
         .thenReturn(Optional.empty());
@@ -225,7 +245,7 @@ public class RatingServiceTest {
     when(ratingRepository.save(rating))
         .thenReturn(rating);
 
-    RatingResponse result = ratingService.createRating(new RatingRequest(5,5,false));
+    RatingResponse result = ratingService.createRating(new RatingRequest(5,5,false), auth);
 
     assertEquals(new RatingResponse(5,5,false), result);
 
@@ -236,6 +256,9 @@ public class RatingServiceTest {
 
   @Test
   void createRatingOnExistingTest() {
+    when(userRepository.findById(1L)).thenReturn(Optional.of(mock(User.class)));
+    when(duckRepository.findById(1)).thenReturn(Optional.of(mock(Duck.class)));
+
     // Mock an already present rating
     Rating existingRating = new Rating(1,1, true);
     when(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(1,1))
@@ -244,7 +267,7 @@ public class RatingServiceTest {
     // Throws error, on attempt to create something that already exists
     assertThrows(
         RuntimeException.class,
-        () -> ratingService.createRating(new RatingRequest(1,1,false))
+        () -> ratingService.createRating(new RatingRequest(1,1,false), auth)
     );
 
     // Verify lookup happened, but not saving
@@ -257,11 +280,11 @@ public class RatingServiceTest {
     // Negative Ids should throw errors
     assertThrows(
         RuntimeException.class,
-        () -> ratingService.createRating(new RatingRequest(-1, 1, false))
+        () -> ratingService.createRating(new RatingRequest(-1, 1, false), auth)
     );
     assertThrows(
         RuntimeException.class,
-        () -> ratingService.createRating(new RatingRequest(1, -1, false))
+        () -> ratingService.createRating(new RatingRequest(1, -1, false), auth)
     );
 
     verify(ratingRepository, never()).findByRatingId_DuckIdAndRatingId_UserId(anyInt(), anyInt());
@@ -270,6 +293,9 @@ public class RatingServiceTest {
 
   @Test
   void updateRatingOnNewTest() {
+    when(userRepository.findById(99L)).thenReturn(Optional.of(mock(User.class)));
+    when(duckRepository.findById(99)).thenReturn(Optional.of(mock(Duck.class)));
+
     // Mocks a non-existent rating
     when(ratingRepository
         .findByRatingId_DuckIdAndRatingId_UserId(99, 99))
@@ -277,7 +303,7 @@ public class RatingServiceTest {
 
     assertThrows(
         RuntimeException.class,
-        () -> ratingService.changeRating(new RatingRequest(99, 99, true))
+        () -> ratingService.changeRating(new RatingRequest(99, 99, true), auth)
     );
 
     // Verify lookup happened, but no save
@@ -289,6 +315,9 @@ public class RatingServiceTest {
   void updateRatingOnExistingTest() {
     Rating rating = new Rating(1, 1, false);
 
+    when(userRepository.findById(1L)).thenReturn(Optional.of(mock(User.class)));
+    when(duckRepository.findById(1)).thenReturn(Optional.of(mock(Duck.class)));
+
     // Mock an existing rating
     when(ratingRepository
         .findByRatingId_DuckIdAndRatingId_UserId(1, 1))
@@ -299,7 +328,7 @@ public class RatingServiceTest {
         .thenAnswer(invocation -> invocation.getArgument(0));
 
     // Check if result returned the updated value
-    RatingResponse result = ratingService.changeRating(new RatingRequest(1, 1, true));
+    RatingResponse result = ratingService.changeRating(new RatingRequest(1, 1, true), auth);
     assertTrue(result.isPositive());
 
     // Verify check for already present rating
@@ -316,11 +345,11 @@ public class RatingServiceTest {
   void updateRatingOnNegativeIdTest() {
     assertThrows(
         RuntimeException.class,
-        () -> ratingService.changeRating(new RatingRequest(-1, 1, false))
+        () -> ratingService.changeRating(new RatingRequest(-1, 1, false), auth)
     );
     assertThrows(
         RuntimeException.class,
-        () -> ratingService.changeRating(new RatingRequest(1, -1, false))
+        () -> ratingService.changeRating(new RatingRequest(1, -1, false), auth)
     );
     verify(ratingRepository, never()).findByRatingId_DuckIdAndRatingId_UserId(anyInt(), anyInt());
     verify(ratingRepository, never()).save(any());
@@ -336,12 +365,12 @@ public class RatingServiceTest {
         .thenReturn(0L);
 
     assertDoesNotThrow(() ->
-        ratingService.deleteRating(1, 1)
+        ratingService.deleteRating(1, 1, auth)
     );
 
     assertThrows(
         RuntimeException.class,
-        () -> ratingService.deleteRating(99,99)
+        () -> ratingService.deleteRating(99,99, auth)
     );
 
     verify(ratingRepository, times(1)).deleteByRatingId_DuckIdAndRatingId_UserId(1,1);
