@@ -2,7 +2,6 @@ package org.example.backend;
 
 import java.util.List;
 import java.util.Map;
-
 import org.example.backend.users.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,11 +72,30 @@ public class SecurityConfig {
             auth ->
                 auth
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                    .requestMatchers("/api/me").authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/ratings/rank/**").permitAll()
                     .requestMatchers("/api/v1/ratings/me/**").authenticated()
-                    .requestMatchers(RATINGS_PATH, RATINGS_SUBPATHS).authenticated()
+                    .requestMatchers("/api/me").authenticated()
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, RATINGS_PATH, RATINGS_SUBPATHS)
+                    .permitAll()
+                    .requestMatchers(HttpMethod.POST, RATINGS_PATH, RATINGS_SUBPATHS)
+                    .permitAll()
+                    .requestMatchers(HttpMethod.PUT, RATINGS_PATH, RATINGS_SUBPATHS)
+                    .permitAll()
+                    .requestMatchers(HttpMethod.DELETE, RATINGS_PATH, RATINGS_SUBPATHS)
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/ducks/**").permitAll()
                     .anyRequest().authenticated())
+
+        .logout(logout -> logout
+            .logoutRequestMatcher(request ->
+                "POST".equals(request.getMethod())
+                    && "/api/auth/logout".equals(request.getServletPath())
+                    && "http://localhost:8081".equals(request.getHeader("Origin")))
+            .invalidateHttpSession(true)
+            .clearAuthentication(true)
+            .deleteCookies("JSESSIONID")
+            .logoutSuccessHandler((request, response, authentication) ->
+                response.setStatus(HttpStatus.NO_CONTENT.value())))
         .oauth2Login(
             oauth ->
                 oauth.successHandler(
@@ -154,7 +172,8 @@ public class SecurityConfig {
                         return;
                       }
 
-                      redirectHandler.onAuthenticationSuccess(request, response, authentication);
+                      redirectHandler.onAuthenticationSuccess(
+                          request, response, authentication);
                     }));
 
     return http.build();

@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.util.Optional;
 import org.example.backend.users.User;
 import org.example.backend.users.UserRepository;
@@ -22,13 +21,20 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+
+import org.springframework.mock.web.MockHttpSession;
 
 /**
  * Tests bearer authentication on the current-user endpoint.
  *
  * @author Victoria Ha
- * @version 0.1.0
- * @since 12/2/2026
+ * @version 0.1.1
+ * @since 12/3/2026
  */
 @WebMvcTest(
     controllers = AuthCheckController.class,
@@ -86,5 +92,35 @@ class SecurityConfigTest {
         .andExpect(jsonPath("$.isAdmin").value(true));
 
     verify(userRepository).findById(42L);
+  }
+  @Test
+  void logoutFromExpoInvalidatesSessionAndClearsSessionCookie() throws Exception {
+    var session = new MockHttpSession();
+    session.setAttribute("pendingAccessToken", "test-token");
+
+    mockMvc.perform(post("/api/auth/logout")
+            .servletPath("/api/auth/logout")
+            .header(HttpHeaders.ORIGIN, "http://localhost:8081")
+            .session(session))
+        .andExpect(status().isNoContent())
+        .andExpect(cookie().maxAge("JSESSIONID", 0))
+        .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
+
+    assertTrue(session.isInvalid());
+  }
+
+  @Test
+  void logoutFromAnotherOriginIsRejectedAndPreservesSession() throws Exception {
+    var session = new MockHttpSession();
+    session.setAttribute("pendingAccessToken", "test-token");
+
+    mockMvc.perform(post("/api/auth/logout")
+            .servletPath("/api/auth/logout")
+            .header(HttpHeaders.ORIGIN, "https://other.example")
+            .session(session))
+        .andExpect(status().isForbidden());
+
+    assertFalse(session.isInvalid());
+    assertEquals("test-token", session.getAttribute("pendingAccessToken"));
   }
 }
