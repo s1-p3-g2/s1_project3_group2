@@ -3,8 +3,14 @@ package org.example.backend.rating;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 import java.util.Objects;
+import org.example.backend.duck.Duck;
+import org.example.backend.users.User;
 // TODO: Reimplement when they are
 // import org.example.backend.duck.Duck;
 // import org.example.backend.users.User;
@@ -21,31 +27,8 @@ public class Rating {
   @EmbeddedId
   private RatingId ratingId;
 
-  // @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  // @MapsId("userId")
-  // @JoinColumn(name="user_id", nullable = false)
-  // private User user;
-
-  // @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  // @MapsId("duckId")
-  // @JoinColumn(name="duck_id", nullable = false)
-  // private Duck duck;
-
   @Column(name = "isPositive", nullable = false)
   private boolean isPositive;
-
-  /* TODO: Revisit this once ducks and users are fully implemented
-     @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.REMOVE)
-     @MapsId("userId")
-     @JoinColumn(name = "user_id", nullable = false) private User user;
-     @ManyToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.REMOVE)
-     @MapsId("duckId")
-     @JoinColumn(name = "duck_id", nullable = false) private Duck duck;
-     <p>
-     public Rating(User user, Duck duck, boolean isPositive) { this.user = user; this.duck = duck;
-     this.ratingId = new RatingId(user.getUserId(), duck.getDuckId()); this.isPositive = isPositive;
-     }
-   */
 
   /**
    * Rating constructor that builds the embedded primary key using its base values.
