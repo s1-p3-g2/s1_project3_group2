@@ -5,7 +5,7 @@
  * @since 11/16/2026
  */
 
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View, Platform } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
@@ -13,10 +13,15 @@ const colors = Colors.light;
 const BACKEND_URL = 'http://localhost:8080';
 
 async function loginWith(provider: 'github' | 'google') {
+    const url = `${BACKEND_URL}/oauth2/authorization/${provider}`;
+
     try {
-        await Linking.openURL(
-            `${BACKEND_URL}/oauth2/authorization/${provider}`
-        );
+        if (Platform.OS === 'web') {
+            window.location.assign(url);
+            return;
+        }
+
+        await Linking.openURL(url);
     } catch (error) {
         console.error('Could not open the login link:', error);
     }

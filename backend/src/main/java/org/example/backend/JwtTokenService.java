@@ -14,9 +14,9 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.stereotype.Service;
 /**
- * Represents a stored app user and their OAuth provider identity.
+ * helperclass for issuing jwt
  *
- * <p>Description: This is the JwtToken signing class
+ * <p>Description: This is the JwtToken issuing class
  *
  * @author Victoria Ha
  * @version 0.1.1

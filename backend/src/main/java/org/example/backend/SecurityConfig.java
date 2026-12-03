@@ -48,6 +48,7 @@ public class SecurityConfig {
    *
    * @param http the HTTP security configuration
    * @param userService the service used to find or create app users
+   * @param jwtTokenService the service that signs app access tokens
    * @param authorizedClientService the service managing provider authorizations
    * @return the configured security filter chain
    * @throws Exception if the security configuration cannot be built
@@ -57,14 +58,16 @@ public class SecurityConfig {
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       UserService userService,
+      JwtTokenService jwtTokenService,
       OAuth2AuthorizedClientService authorizedClientService)
       throws Exception {
-    // Return to the requested page, or /api/me if none was saved.
+    // Return to Expo Web so the login screen can finish sign-in.
     var redirectHandler = new SavedRequestAwareAuthenticationSuccessHandler();
-    redirectHandler.setDefaultTargetUrl("/api/me");
+    redirectHandler.setDefaultTargetUrl("http://localhost:8081/login?oauth=success");
+    redirectHandler.setAlwaysUseDefaultTargetUrl(true);
 
     http
-        .csrf(csrf -> csrf.disable()) // TODO: temporary, bypasses oauth to test ratings
+        .csrf(csrf -> csrf.disable()) // TODO: temporary while testing ratings
         .cors(cors -> {})
         .authorizeHttpRequests(
             auth ->
@@ -85,17 +88,7 @@ public class SecurityConfig {
             oauth ->
                 oauth.successHandler(
                     (request, response, authentication) -> {
-                      // this bit basically the checkpoint between git/goog auth'd you
-                      // and the app accepts you
-                      // doesnt make the jwt or log them out just decides whether their
-                      // successful provider login is accepted by the app.
-                      // ID the acc, read profile info, find or create the db user
-                      // (this is where the 409 conflict fits in)
-                      // (or existing account, return it)
-                      // (or new unconflicted acc, create it)
-                      // finish logging in or finish rejecting
-                      // (like clearing the auth session and trurning the codes)
-
+                      // Check whether the app accepts the provider login.
                       var token = (OAuth2AuthenticationToken) authentication;
 
                       String provider = token.getAuthorizedClientRegistrationId();
@@ -123,8 +116,11 @@ public class SecurityConfig {
                         }
 
                         // Create first-time users; preserve existing users.
-                        userService.findOrCreateUser(
+                        var user = userService.findOrCreateUser(
                             provider, providerUserId, username, profilePic, email);
+
+                        String accessToken = jwtTokenService.issueToken(user.getUserId());
+                        request.getSession().setAttribute("pendingAccessToken", accessToken);
                       } catch (RuntimeException exception) {
                         // Provider login succeeded, but app sign-in was rejected.
                         // Clear the authenticated session before returning an error.
@@ -253,19 +249,16 @@ public class SecurityConfig {
    *
    * @return the CORS configuration applied to all routes
    */
-  // Need cors config for expo apparently
   @Bean
   CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration config = new CorsConfiguration();
 
-    // better config has been added
     config.setAllowedOrigins(List.of("http://localhost:8081"));
     config.setAllowedMethods(List.of("*"));
     config.setAllowedHeaders(List.of("*"));
     config.setAllowCredentials(true);
 
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-
     source.registerCorsConfiguration("/**", config);
     return source;
   }
