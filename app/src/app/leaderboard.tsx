@@ -1,11 +1,4 @@
-/**
- * @author Azrael B.
- * @version 0.1.0
- * Description: users should be redirected here after login
- *
- * @since 12/2/2026
- */
-import { useCallback, useEffect, useState} from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -25,6 +18,7 @@ import {
 } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import React from "react";
 
 // Set this to the URL where the Spring Boot backend is running.
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
@@ -447,3 +441,4 @@ const styles = StyleSheet.create({
         opacity: 0.65,
     },
 });
+
