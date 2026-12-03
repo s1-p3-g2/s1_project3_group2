@@ -73,6 +73,7 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             auth ->
                 auth
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers("/api/v1/ratings/me/**").authenticated()
                     .requestMatchers("/api/me").authenticated()
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -84,7 +85,19 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.DELETE, RATINGS_PATH, RATINGS_SUBPATHS)
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/ducks/**").permitAll()
                     .anyRequest().authenticated())
+
+        .logout(logout -> logout
+            .logoutRequestMatcher(request ->
+                "POST".equals(request.getMethod())
+                    && "/api/auth/logout".equals(request.getServletPath())
+                    && "http://localhost:8081".equals(request.getHeader("Origin")))
+            .invalidateHttpSession(true)
+            .clearAuthentication(true)
+            .deleteCookies("JSESSIONID")
+            .logoutSuccessHandler((request, response, authentication) ->
+                response.setStatus(HttpStatus.NO_CONTENT.value())))
         .oauth2Login(
             oauth ->
                 oauth.successHandler(
