@@ -30,6 +30,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Generate ephemeral test JWT secret
+        run: echo "JWT_SECRET=$(openssl rand -base64 32 | tr -d '\n')" >> "$GITHUB_ENV"
+
       - name: Run tests
         run: ./gradlew test
 

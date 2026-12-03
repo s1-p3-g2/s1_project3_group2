@@ -123,43 +123,46 @@ paths:
 
   /api/v1/ratings:
     get:
-      tags: [ Admin, Ducks ]
-      operationId: getDuckRatings
-      summary: Get a page of duck ratings
-      description: Get the ratings for a duck
+      tags: [ Ratings ]
+      operationId: getRatings
+      security:
+        - bearerAuth: []
+      summary: List ratings
+      description: Return a paginated list of ratings.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
       responses:
         '200':
-          description: The ratings for the specified duck
+          description: A page of ratings. Empty result pages are returned with 200.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RatingPage'
+                $ref: '#/components/schemas/RatingPage'
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
-      tags: [ Admin, Ducks ]
+      tags: [ Ratings ]
       operationId: rateDuck
+      security:
+        - bearerAuth: []
       summary: Create a duck rating
-      description: Forcefully make a user rate a duck
+      description: Create a rating for the supplied user and duck.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Ratings'
+              $ref: '#/components/schemas/RatingRequest'
       responses:
         '201':
           description: Rating created
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RatingResponse'
+                $ref: '#/components/schemas/RatingResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -170,12 +173,40 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+    put:
+      tags: [ Ratings ]
+      operationId: updateRating
+      security:
+        - bearerAuth: []
+      summary: Update a rating
+      description: Update the positive/negative value of an existing rating.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingRequest'
+      responses:
+        '200':
+          description: Rating updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/ratings/rank/{duckId}:
     get:
-      tags: [ Unregistered, Ducks, Ratings]
+      tags: [ Ratings ]
       operationId: getDuckRanking
       summary: Get rating score and ranking of a duck
       description: Returns an object containing calculated duck ranking and duck rating score (positive ratings - negative ratings)
+      security: []
       parameters:
         - $ref: '#/components/parameters/DuckId'
       responses:
@@ -185,13 +216,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DuckRanking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /api/v1/ratings/ducks/{duckId}:
     get:
-      tags: [ Admin, Ducks, Ratings ]
+      tags: [ Ratings ]
       operationId: getRatingsByDuck
+      security:
+        - bearerAuth: []
       summary: Get ratings for a duck
-      description: Get a page of ratings for the specified duck.
+      description: Get a page of ratings for the specified duck. An empty page is returned when there are no matching ratings.
       parameters:
         - $ref: '#/components/parameters/DuckId'
         - $ref: '#/components/parameters/Page'
@@ -217,10 +256,12 @@ paths:
 
   /api/v1/ratings/users/{userId}:
     get:
-      tags: [ Admin, Users, Ratings ]
+      tags: [ Ratings ]
       operationId: getRatingsByUser
+      security:
+        - bearerAuth: []
       summary: Get ratings by a user
-      description: Get a page of ratings created by the specified user.
+      description: Get a page of ratings created by the specified user. An empty page is returned when there are no matching ratings.
       parameters:
         - $ref: '#/components/parameters/UserId'
         - $ref: '#/components/parameters/Page'
@@ -245,8 +286,10 @@ paths:
 
   /api/v1/ratings/ducks/{duckId}/users/{userId}:
     get:
-      tags: [ Admin, Ducks, Users, Ratings ]
+      tags: [ Ratings ]
       operationId: getDuckRating
+      security:
+        - bearerAuth: []
       summary: Get a duck rating
       description: Get a specific user's rating for a duck.
       parameters:
@@ -269,42 +312,11 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
-    patch:
-      tags: [ Admin, Ducks, Users, Ratings ]
-      operationId: updateDuckRating
-      summary: Update a duck rating
-      description: Update a user's rating for a duck.
-      parameters:
-        - $ref: '#/components/parameters/DuckId'
-        - $ref: '#/components/parameters/UserId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RatingRequest'
-      responses:
-        '200':
-          description: Rating updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RatingResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
     delete:
-      tags: [ Admin, Ducks, Users, Ratings ]
+      tags: [ Ratings ]
       operationId: deleteDuckRating
+      security:
+        - bearerAuth: []
       summary: Delete a duck rating
       description: Delete a specific user's rating for a duck.
       parameters:
@@ -323,6 +335,166 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+
+  /api/v1/ratings/users/{userId}/ducks/{duckId}:
+    get:
+      tags: [ Ratings ]
+      operationId: getUserDuckRating
+      security:
+        - bearerAuth: []
+      summary: Get a user's rating for a duck
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/DuckId'
+      responses:
+        '200':
+          description: The requested rating
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [ Ratings ]
+      operationId: deleteUserDuckRating
+      security:
+        - bearerAuth: []
+      summary: Delete a user's rating for a duck
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/DuckId'
+      responses:
+        '204':
+          description: Rating deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/ratings/me:
+    get:
+      tags: [ User, Ratings ]
+      operationId: getMyRatings
+      security:
+        - bearerAuth: []
+      summary: List the authenticated user's ratings
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the authenticated user's ratings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/ratings/me/{duckId}:
+    get:
+      tags: [ User, Ratings ]
+      operationId: getMyRating
+      security:
+        - bearerAuth: []
+      summary: Get the authenticated user's rating for a duck
+      parameters:
+        - $ref: '#/components/parameters/DuckId'
+      responses:
+        '200':
+          description: The user's rating
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [ User, Ratings ]
+      operationId: makeMyRating
+      security:
+        - bearerAuth: []
+      summary: Create the authenticated user's rating for a duck
+      parameters:
+        - $ref: '#/components/parameters/DuckId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: boolean
+              description: Whether the rating is positive.
+      responses:
+        '201':
+          description: Rating created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    put:
+      tags: [ User, Ratings ]
+      operationId: changeMyRating
+      security:
+        - bearerAuth: []
+      summary: Update the authenticated user's rating for a duck
+      parameters:
+        - $ref: '#/components/parameters/DuckId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: boolean
+              description: The desired positive/negative value.
+      responses:
+        '200':
+          description: Rating updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [ User, Ratings ]
+      operationId: deleteMyRating
+      security:
+        - bearerAuth: []
+      summary: Delete the authenticated user's rating for a duck
+      parameters:
+        - $ref: '#/components/parameters/DuckId'
+      responses:
+        '204':
+          description: Rating deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
 
 components:
@@ -349,6 +521,7 @@ components:
       schema:
         type: integer
         format: int64
+        minimum: 1
         example: 42
     UserId:
       name: userId
@@ -357,6 +530,7 @@ components:
       schema:
         type: integer
         format: int64
+        minimum: 1
         example: 7
     CommentId:
       name: commentId
@@ -556,25 +730,39 @@ components:
 
     RatingPage:
       type: object
-      required: [ content, page ]
+      required: [ content, totalElements, totalPages, size, number ]
       properties:
         content:
           type: array
           items:
             $ref: '#/components/schemas/RatingResponse'
-        page:
-          $ref: '#/components/schemas/PageMeta'
+        totalElements:
+          type: integer
+          format: int64
+          example: 57
+        totalPages:
+          type: integer
+          example: 3
+        size:
+          type: integer
+          example: 20
+        number:
+          type: integer
+          example: 0
 
     RatingRequest:
       type: object
+      required: [ userId, duckId, isPositive ]
       properties:
         userId:
           type: integer
           format: int64
+          minimum: 1
           example: 3
         duckId:
           type: integer
           format: int64
+          minimum: 1
           example: 4
         isPositive:
           type: boolean

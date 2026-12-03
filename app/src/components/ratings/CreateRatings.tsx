@@ -1,8 +1,8 @@
-import {ActivityIndicator, Button, FlatList, StyleSheet, View} from "react-native";
+import {ActivityIndicator, Button, StyleSheet} from "react-native";
 import {postRating, RatingResponse} from "@/services/ratings-api";
 import {useState} from "react";
-import {ThemedView} from "@/components/themed-view";
-import {ThemedText} from "@/components/themed-text";
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsColors, ratingsStyles} from "./ratings-theme";
+import {RatingResponseCard} from "./RatingResponseCard";
 import {BottomTabInset, MaxContentWidth, Spacing} from "@/constants/theme";
 import {TextInput, useNativeState} from "@expo/ui";
 import {RadioGroup} from "@/components/CustomRadioSelect";
@@ -62,7 +62,7 @@ export default function CreateRatingsModule() {
           User Id
         </ThemedText>
         <TextInput
-            // style={styles.input}
+            style={ratingsStyles.input}
             placeholder="eg. 1"
             value={userId}
         />
@@ -71,6 +71,7 @@ export default function CreateRatingsModule() {
           Duck Id
         </ThemedText>
         <TextInput
+            style={ratingsStyles.input}
             placeholder="eg. 2"
             value={duckId}
         />
@@ -104,13 +105,7 @@ export default function CreateRatingsModule() {
 }
 
 function ratingRow(item: RatingResponse) {
-  return (
-      <ThemedView>
-        <ThemedText>
-          user_id:{item.userId}, duck_id:{item.duckId}, isPositive:{item.isPositive ? 'true' : 'false'}
-        </ThemedText>
-      </ThemedView>
-  )
+  return <RatingResponseCard rating={item} title="Create response" />;
 }
 
 const styles = StyleSheet.create({
@@ -130,7 +125,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.three,
-    backgroundColor: '#333',
   },
 
   radioSection: {
@@ -138,7 +132,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#888',
-    backgroundColor: '#444',
+    borderColor: ratingsColors.border,
+    backgroundColor: ratingsColors.surfaceRaised,
   },
 });

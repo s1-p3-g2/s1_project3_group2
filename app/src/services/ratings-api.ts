@@ -1,3 +1,5 @@
+import {getAccessToken} from '@/services/auth';
+
 const API_URL = 'http://localhost:8080';
 
 export type RatingResponse = {
@@ -12,163 +14,112 @@ export type RankingResponse = {
   position: number;
 };
 
+type RatingPage = {
+  content: RatingResponse[];
+  totalElements?: number;
+  totalPages?: number;
+  number?: number;
+  size?: number;
+};
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getAccessToken();
+  const headers = new Headers(init.headers);
+  headers.set('Accept', 'application/json');
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(`${API_URL}${path}`, {...init, headers});
+  const text = await response.text();
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+  }
+
+  if (!response.ok) {
+    const message = typeof body === 'object' && body !== null && 'message' in body
+      ? String(body.message)
+      : `Request failed: ${response.status}`;
+    throw new Error(response.status === 401
+      ? 'You must sign in before using ratings.'
+      : message);
+  }
+
+  return body as T;
+}
+
+function pageContent(body: RatingPage | RatingResponse[]) {
+  return Array.isArray(body) ? body : body.content ?? [];
+}
+
 export async function getRatings(): Promise<RatingResponse[]> {
-  const response = await fetch(`${API_URL}/api/v1/ratings`);
-  const text = await response.text();
-
-  console.log('GET status:', response.status);
-  console.log('GET response:', text);
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-
-  const data = text ? JSON.parse(text) : [];
-
-  // Spring returns a Page object, so the actual list is usually in content.
-  return Array.isArray(data)
-      ? data
-      : data.content ?? [];
+  return pageContent(await request<RatingPage | RatingResponse[]>('/api/v1/ratings'));
 }
 
-export async function postRating(
-    userId: number,
-    duckId: number,
-    ratingChoice: boolean
-) {
-  try {
-    const request = {
-      userId,
-      duckId,
-      isPositive: ratingChoice
-    }
-    const response = await fetch(`${API_URL}/api/v1/ratings`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(request),
-    });
-
-    console.log('Fetch completed:', response.status);
-
-    const responseText = await response.text();
-    console.log('POST response:', responseText);
-
-    if (!response.ok) {
-      throw new Error(`Request failed: ${response.status}`);
-    }
-
-    return responseText ? JSON.parse(responseText) : null;
-  } catch (error) {
-    console.error('POST fetch failed:', error);
-    throw error;
-  }
+export async function postRating(userId: number, duckId: number, ratingChoice: boolean): Promise<RatingResponse> {
+  return request<RatingResponse>('/api/v1/ratings', {
+    method: 'POST',
+    body: JSON.stringify({userId, duckId, isPositive: ratingChoice}),
+  });
 }
 
-export async function putRating(
-    userId: number,
-    duckId: number,
-    ratingChoice: boolean
-) {
-  try {
-    const request = {
-      userId,
-      duckId,
-      isPositive: ratingChoice
-    }
-    const response = await fetch(`${API_URL}/api/v1/ratings`, {
-      method: 'PUT',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(request),
-    });
-
-    console.log('Fetch completed:', response.status);
-
-    const responseText = await response.text();
-    console.log('POST response:', responseText);
-
-    if (!response.ok) {
-      throw new Error(`Request failed: ${response.status}`);
-    }
-
-    return responseText ? JSON.parse(responseText) : null;
-  } catch (error) {
-    console.error('POST fetch failed:', error);
-    throw error;
-  }
+export async function putRating(userId: number, duckId: number, ratingChoice: boolean): Promise<RatingResponse> {
+  return request<RatingResponse>('/api/v1/ratings', {
+    method: 'PUT',
+    body: JSON.stringify({userId, duckId, isPositive: ratingChoice}),
+  });
 }
 
-export async function getRatingByDuck(duckId: number) {
-  const response = await fetch(`${API_URL}/api/v1/ratings/ducks/${duckId}`);
-  const text = await response.text();
-
-  console.log('GET status:', response.status);
-  console.log('GET response:', text);
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-
-  const data = text ? JSON.parse(text) : [];
-
-  // Spring returns a Page object, so the actual list is usually in content.
-  return Array.isArray(data)
-      ? data
-      : data.content ?? [];
+export async function getRatingByDuck(duckId: number): Promise<RatingResponse[]> {
+  return pageContent(await request<RatingPage | RatingResponse[]>(`/api/v1/ratings/ducks/${duckId}`));
 }
 
-export async function getRatingByUser(userId: number) {
-  const response = await fetch(`${API_URL}/api/v1/ratings/ducks/${userId}`);
-  const text = await response.text();
-
-  console.log('GET status:', response.status);
-  console.log('GET response:', text);
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-
-  const data = text ? JSON.parse(text) : [];
-
-  // Spring returns a Page object, so the actual list is usually in content.
-  return Array.isArray(data)
-      ? data
-      : data.content ?? [];
+export async function getRatingByUser(userId: number): Promise<RatingResponse[]> {
+  return pageContent(await request<RatingPage | RatingResponse[]>(`/api/v1/ratings/users/${userId}`));
 }
 
-export async function getRating(duckId: number, userId: number) {
-  const response = await fetch(`${API_URL}/api/v1/ratings/ducks/${duckId}/users/${userId}`);
-  const text = await response.text();
-
-  console.log('GET status:', response.status);
-  console.log('GET response:', text);
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-
-  const data = text ? JSON.parse(text) : [];
-
-  return Array.isArray(data)
-      ? data
-      : data.content ?? [];
+export async function getRating(duckId: number, userId: number): Promise<RatingResponse> {
+  return request<RatingResponse>(`/api/v1/ratings/ducks/${duckId}/users/${userId}`);
 }
 
-export async function getDuckRanking(duckId: number) {
-  const response = await fetch(`${API_URL}/api/v1/ratings/rank/${duckId}`);
-  const text = await response.text();
+export async function getDuckRanking(duckId: number): Promise<RankingResponse> {
+  return request<RankingResponse>(`/api/v1/ratings/rank/${duckId}`);
+}
 
-  console.log('GET status:', response.status);
-  console.log('GET response:', text);
+export async function deleteRating(userId: number, duckId: number): Promise<void> {
+  await request<void>(`/api/v1/ratings/ducks/${duckId}/users/${userId}`, {method: 'DELETE'});
+}
 
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
+export async function getMyRatings(): Promise<RatingResponse[]> {
+  return pageContent(await request<RatingPage | RatingResponse[]>('/api/v1/ratings/me'));
+}
 
-  return JSON.parse(text)
+export async function getMyRating(duckId: number): Promise<RatingResponse> {
+  return request<RatingResponse>(`/api/v1/ratings/me/${duckId}`);
+}
+
+export async function postMyRating(duckId: number, isPositive: boolean): Promise<RatingResponse> {
+  return request<RatingResponse>(`/api/v1/ratings/me/${duckId}`, {
+    method: 'POST',
+    body: JSON.stringify(isPositive),
+  });
+}
+
+export async function putMyRating(duckId: number, isPositive: boolean): Promise<RatingResponse> {
+  return request<RatingResponse>(`/api/v1/ratings/me/${duckId}`, {
+    method: 'PUT',
+    body: JSON.stringify(isPositive),
+  });
+}
+
+export async function deleteMyRating(duckId: number): Promise<void> {
+  await request<void>(`/api/v1/ratings/me/${duckId}`, {method: 'DELETE'});
 }
