@@ -1,7 +1,6 @@
 -- Rate My Duck local development schema for PostgreSQL 17.
 -- This script is run automatically when the database volume is initialized.
 -- It intentionally does not drop tables, so rerunning it cannot erase data.
-
 BEGIN;
 
 CREATE TABLE users (
