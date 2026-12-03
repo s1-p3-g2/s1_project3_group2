@@ -9,12 +9,11 @@ import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { getAccessToken, setAccessToken } from '@/services/auth';
 
 const colors = Colors.light;
 const BACKEND_URL = 'http://localhost:8080';
 
-// Keep the web token in memory for the lifetime of this page.
-let accessToken: string | null = null;
 let pendingLogin: Promise<string> | null = null;
 
 async function loginWith(provider: 'github' | 'google') {
@@ -68,7 +67,7 @@ async function collectAndVerifyToken(): Promise<string> {
     }
 
     const email = await getSignedInEmail(body.access_token);
-    accessToken = body.access_token;
+    setAccessToken(body.access_token);
     return email;
 }
 
@@ -89,14 +88,15 @@ export default function LoginScreen() {
             window.history.replaceState(window.history.state, '', url.toString());
 
             if (!pendingLogin) {
-                accessToken = null;
+                setAccessToken(null);
                 pendingLogin = collectAndVerifyToken().finally(() => {
                     pendingLogin = null;
                 });
             }
         }
 
-        const login = pendingLogin ?? (accessToken ? getSignedInEmail(accessToken) : null);
+        const token = getAccessToken();
+        const login = pendingLogin ?? (token ? getSignedInEmail(token) : null);
         if (!login) {
             return;
         }
@@ -114,7 +114,7 @@ export default function LoginScreen() {
             },
             (error: unknown) => {
                 if (active) {
-                    accessToken = null;
+                    setAccessToken(null);
                     setEmail(null);
                     setErrorMessage(
                         error instanceof Error ? error.message : 'Please sign in again.'
