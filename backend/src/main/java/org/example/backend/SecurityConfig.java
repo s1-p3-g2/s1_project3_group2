@@ -38,33 +38,16 @@ public class SecurityConfig {
                 .cors(cors -> {
                 })
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/ratings/me/**").authenticated()
-                        .requestMatchers("/api/me").authenticated()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/v1/ratings",
-                                "/api/v1/ratings/**"
-                        ).permitAll()
+                        .requestMatchers("/api/me").authenticated()
 
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/v1/ratings",
-                                "/api/v1/ratings/**"
-                        ).permitAll()
+                        // Ranking is the only public rating endpoint.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ratings/rank/**").permitAll()
 
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/v1/ratings",
-                                "/api/v1/ratings/**"
-                        ).permitAll()
-
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/v1/ratings",
-                                "/api/v1/ratings/**"
-                        ).permitAll()
+                        // The service layer distinguishes regular users from admins.
+                        .requestMatchers("/api/v1/ratings/me/**").authenticated()
+                        .requestMatchers("/api/v1/ratings", "/api/v1/ratings/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth -> oauth
