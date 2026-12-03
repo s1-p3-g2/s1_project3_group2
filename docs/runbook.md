@@ -1,114 +1,112 @@
-# Rate My Duck Runbook
+# Rate My Duck runbook
 
-## Start the project
+This runbook is for a fresh local checkout. Commands are shown for PowerShell and bash unless a shell is called out.
 
-Make sure the required environment files are present before starting the
-services. From the repository root, start the backend and database with:
+## Prerequisites
 
-```bash
-docker compose up
+- Docker Desktop with Docker Compose v2
+- Node.js 20 or newer and npm
+- A browser for the Expo web client
+- Optional: Google and/or GitHub OAuth applications for testing sign-in
+
+Java 21 is only needed when running the backend directly with Gradle. The recommended path uses the Dockerfile.
+
+## First-time setup
+
+From the repository root, create the ignored environment file:
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-Leave that terminal running.
-
-## Run the Expo app
-
-Open a second terminal and move into the Expo application directory:
-
-```bash
-cd app
-npm install
-npx expo start
-```
+Note if you have problems with npm do not run npm audit fix --force
+it will cause the entire library to be unusable.
 
 The Expo development server displays options for opening the app:
 
-- Press `w` to open the app in a web browser.
-- Press `a` to open it in an Android emulator.
-- Scan the QR code with Expo Go to open it on a physical device.
+The example file contains safe local database values and placeholder OAuth values. Do not replace `.env` with credentials from source control or commit it.
 
-For a physical device, make sure the device and computer are connected to the
-same network. If the app cannot reach the backend, check the `API_URL` value in
-`app/src/services/ratings-api.ts` and use an address reachable from the device
-instead of `localhost`.
+## Start the backend and database
 
-## Navigate to the Ratings page
-
-The Ratings screen is the Expo Router route `/ratings`.
-
-When running the app in a web browser, open:
-
-```text
-http://localhost:8081/ratings
+```bash
+docker compose up --build
 ```
 
-## Navigate to the Login page
-Prerequisites: Node.js and npm installed.
-Open a terminal at the repository root.
-Navigate to the frontend folder:
+Compose starts PostgreSQL as `db`, waits for its health check, initializes the schema, loads sample data, and then starts the Spring Boot API as `api`.
 
+Verify the services from another terminal:
 
-  ```sh
-  cd app
-  ```
+```bash
+docker compose ps
+curl http://localhost:8080/api/v1/ratings/rank/1
+```
 
+The API is on port `8080`. The database is exposed on port `5432` for local inspection, but the API connects to the Compose service name `db`, not `localhost`.
 
-Install dependencies:
+## Start the Expo client
 
+Keep Compose running, open a second terminal, and run:
 
-  ```sh
-  npm ci
-  ```
+```bash
+cd app
+npm ci
+npm run web
+```
 
+Open the URL printed by Expo, normally [http://localhost:8081](http://localhost:8081). Routes include `/ratings`, `/leaderboard`, and `/login`.
 
-Start the web frontend:
+For a physical device, use the computer's LAN IP instead of `localhost` in `app/src/services/ratings-api.ts`, and make sure the device and computer are on the same network. The backend CORS and OAuth redirect settings currently target Expo web at `http://localhost:8081`, so a non-localhost deployment needs matching application configuration changes.
 
+## Test OAuth sign-in
 
-  ```sh
-  npm run web
-  ```
+OAuth is optional for inspecting the local stack. To enable it:
 
+1. Create a development OAuth application with Google and/or GitHub.
+2. Put the client ID and secret in `.env`.
+3. Configure the provider callback URL to the callback endpoint used by Spring Security, typically `http://localhost:8080/login/oauth2/code/google` or `http://localhost:8080/login/oauth2/code/github`.
+4. Restart the API with `docker compose up --build`.
+5. Open `/login` in the Expo web client and select the configured provider.
 
-Open `http://localhost:8081/Login` in your browser.
-Check the terminal for the actual port. The current integration expects port `8081`.
-Keep the terminal running while using the frontend. Press `Ctrl+C` to stop it.
-On Windows PowerShell, use `npm.cmd` instead of `npm` if script execution is blocked.
+The placeholder values from `.env.example` will not authenticate. Never paste real credentials into the README, runbook, or a commit.
 
+## Stop, reset, and rebuild
 
-## Test sign-in
+Stop containers while keeping the database volume:
 
+```bash
+docker compose down
+```
 
-Start the Spring Boot backend on `http://localhost:8080`.
-Ensure the backend run configuration loads the private environment file containing:
+Stop containers and delete the local database volume, causing schema and sample data to be recreated next time:
 
+```bash
+docker compose down -v
+```
 
-  ```dotenv
-  DATABASE_URL=<PostgreSQL JDBC connection string>
-  GITHUB_CLIENT_ID=<GitHub OAuth client ID>
-  GITHUB_CLIENT_SECRET=<GitHub OAuth client secret>
-  GOOGLE_CLIENT_ID=<Google OAuth client ID>
-  GOOGLE_CLIENT_SECRET=<Google OAuth client secret>
-  ```
+Rebuild after backend or Dockerfile changes:
 
+```bash
+docker compose up --build
+```
 
-Obtain development credentials privately from the project team. Do not commit the environment file.
-In IntelliJ, select the backend run configuration that loads this file, then run `BackendApplication`.
-Wait for the console to report `Started BackendApplication`.
-Open `http://localhost:8081/Login` and select Google or GitHub.
-After successful sign-in, the browser should redirect to `http://localhost:8081/leaderboard`.
-The leaderboard is currently a blank placeholder.
-Use ports `8080` and `8081`: the OAuth links and frontend redirect currently use those addresses.
-
-When running in Expo Go or an emulator, open the `/ratings` route through the
-Expo Router development URL. The page contains modules for viewing ratings,
-creating a rating, updating a rating, viewing ratings by duck or user, and
-viewing a duck's ranking.
+The initialization SQL runs only when PostgreSQL starts with an empty data directory. Use `docker compose down -v` when you need a clean schema and seed data.
 
 ## Troubleshooting
 
-- If the Expo server is using a different port, use the port shown in the
-  terminal instead of `8081`.
-- If create or update requests return `403 Forbidden`, check the backend CSRF
-  configuration and the browser/device request logs.
-- If requests target `localhost` from a physical device, replace it with the
-  computer's local network IP address.
+- `env file ... .env not found`: copy `.env.example` to `.env` from the repository root.
+- API exits while connecting to PostgreSQL: inspect `docker compose logs db api`; Compose should wait for the database health check, and a reset may be needed with `docker compose down -v`.
+- Port `5432`, `8080`, or `8081` is busy: stop the conflicting process or change `POSTGRES_PORT` in `.env` (the API and Expo ports are currently fixed in the project configuration).
+- API returns `401` or `403`: most protected routes require OAuth/JWT authentication. The public ranking endpoint is a useful smoke test.
+- OAuth fails: confirm provider credentials, callback URLs, the `.env` values, and that the API was restarted after changing them.
+- A physical device cannot reach the API: replace `localhost` with the host machine's LAN IP in the frontend API client and check the firewall.
+- To inspect container output, use `docker compose logs -f api` or `docker compose logs -f db`.
+
+## Direct backend development
+
+For contributors with Java 21 installed:
+
+```bash
+./gradlew test
+```
+
+The direct Gradle application still needs a PostgreSQL `DATABASE_URL` and the OAuth/JWT environment variables. Using Compose is the least surprising local development setup.

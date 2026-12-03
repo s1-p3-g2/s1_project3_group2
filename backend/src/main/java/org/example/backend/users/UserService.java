@@ -4,18 +4,16 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 /**
  * Manages user lookup, OAuth provisioning, and administrator permissions.
  *
  * <p>Description: God(me, the author) hates me(the users) and everything I stand for(api
- * routes involving them)
- * also this decides what happens with the data from the User Repo
- * i think the most important methods here are isAdmin() and findUser() and requireAdmin
+ * routes involving them) also this decides what happens with the data from the User Repo.
  *
  * @author Victoria Ha
  * @version 0.1.3
@@ -36,13 +34,12 @@ public class UserService {
   }
 
   /**
-   * Finds a user by their OAuth provider identity.
+   * Finds a user by database ID.
    *
    * @param userId the database user ID
    * @return the matching database user
    * @throws ResponseStatusException if no matching user exists
    */
-  // User lookup
   public User findUser(Long userId) {
     return userRepository
         .findById(userId)
@@ -56,11 +53,11 @@ public class UserService {
    * Existing profiles and administrator permissions are preserved.
    * Rejects emails already associated with a different OAuth provider.
    *
-   * @param provider       the OAuth provider
+   * @param provider the OAuth provider
    * @param providerUserId the provider-specific user ID
-   * @param username       the initial display name
-   * @param profilePic     the initial profile picture link
-   * @param email          the verified email supplied by the provider
+   * @param username the initial display name
+   * @param profilePic the initial profile picture link
+   * @param email the verified email supplied by the provider
    * @return the existing or newly saved user
    * @throws ResponseStatusException if the email is missing or belongs to another provider
    */
@@ -115,8 +112,7 @@ public class UserService {
    * @throws ResponseStatusException if the caller lacks an app account or administrator access,
    *                                 or is not authenticated
    */
-  // RequireAd- yeah honestly.
-  private void requireAdmin(Authentication authentication) {
+  public void requireAdmin(Authentication authentication) {
     User currentUser = requireUser(authentication);
 
     if (!currentUser.isAdmin()) {
@@ -129,8 +125,8 @@ public class UserService {
    * Changes a target user's administrator status after checking the caller's permissions.
    *
    * @param authentication the current request's authentication
-   * @param targetUserId   the database ID of the user to update
-   * @param admin          whether the target should have administrator access
+   * @param targetUserId the database ID of the user to update
+   * @param admin whether the target should have administrator access
    * @throws ResponseStatusException if the caller is not authorized or the target does not exist
    */
   @Transactional
@@ -142,6 +138,7 @@ public class UserService {
     targetUser.setAdmin(admin);
     userRepository.save(targetUser);
   }
+
   /**
    * Lists stored user profiles for an administrator.
    *
@@ -176,8 +173,7 @@ public class UserService {
   @Transactional(readOnly = true)
   public User requireUser(Authentication authentication) {
     if (authentication == null || !authentication.isAuthenticated()) {
-      throw new ResponseStatusException(
-          HttpStatus.UNAUTHORIZED, "Sign-in is required");
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign-in is required");
     }
 
     if (authentication instanceof JwtAuthenticationToken jwt) {
@@ -205,23 +201,23 @@ public class UserService {
       return userRepository
           .findByProviderAndAuthSub(provider, providerUserId)
           .orElseThrow(
-              () -> new ResponseStatusException(
-                  HttpStatus.FORBIDDEN, "No app user exists for this session."));
+              () ->
+                  new ResponseStatusException(
+                      HttpStatus.FORBIDDEN, "No app user exists for this session."));
     }
 
-    throw new ResponseStatusException(
-        HttpStatus.UNAUTHORIZED, "Sign-in is required");
+    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign-in is required");
   }
 
   /**
    * Contains the user profile information returned by the service.
    *
-   * @param userId     the database user ID
-   * @param username   the display name
-   * @param bio        the profile biography
+   * @param userId the database user ID
+   * @param username the display name
+   * @param bio the profile biography
    * @param profilePic the profile picture link
-   * @param isAdmin    whether the user has administrator access
-   * @param email      the stored email address
+   * @param isAdmin whether the user has administrator access
+   * @param email the stored email address
    */
   public record UserResponse(
       Long userId,

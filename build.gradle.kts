@@ -33,6 +33,7 @@ sourceSets {
 
     test {
         java.srcDirs("backend/src/test/java")
+        resources.srcDirs("backend/src/test/resources")
     }
 }
 

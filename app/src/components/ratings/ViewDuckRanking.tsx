@@ -1,4 +1,4 @@
-import {ActivityIndicator, Button, FlatList, StyleSheet, View} from "react-native";
+import {ActivityIndicator, Button, StyleSheet} from "react-native";
 import {
   getDuckRanking,
   getRatingByDuck,
@@ -7,8 +7,8 @@ import {
   RatingResponse
 } from "@/services/ratings-api";
 import {useState} from "react";
-import {ThemedView} from "@/components/themed-view";
-import {ThemedText} from "@/components/themed-text";
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsStyles} from "./ratings-theme";
+import {RankingResponseCard} from "./RatingResponseCard";
 import {BottomTabInset, MaxContentWidth, Spacing} from "@/constants/theme";
 import {TextInput, useNativeState} from "@expo/ui";
 
@@ -59,7 +59,7 @@ export default function ViewDuckRankingModule() {
             Duck Id
           </ThemedText>
           <TextInput
-              // style={styles.input}
+              style={ratingsStyles.input}
               placeholder="eg. 1"
               value={duckId}
           />
@@ -80,13 +80,7 @@ export default function ViewDuckRankingModule() {
 }
 
 function displayRanking(item: RankingResponse) {
-  return (
-      <ThemedView style={styles.listRow}>
-        <ThemedText>
-          duck_id:{item.duckId}, score:{item.score}, position:{item.position}
-        </ThemedText>
-      </ThemedView>
-  )
+  return <RankingResponseCard ranking={item} />;
 }
 
 const styles = StyleSheet.create({
@@ -105,13 +99,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.three,
-    backgroundColor: '#333',
   },
   title: {
     textAlign: 'center',
     paddingBottom: 30
   },
-  listRow: {
-    backgroundColor: 'transparent',
-  }
 });

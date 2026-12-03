@@ -1,8 +1,8 @@
-import {ActivityIndicator, Button, FlatList, StyleSheet, View} from "react-native";
+import {ActivityIndicator, Button, FlatList, StyleSheet} from "react-native";
 import {getRatings, RatingResponse} from "@/services/ratings-api";
 import {useState} from "react";
-import {ThemedView} from "@/components/themed-view";
-import {ThemedText} from "@/components/themed-text";
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsStyles} from "./ratings-theme";
+import {RatingResponseCard} from "./RatingResponseCard";
 import {BottomTabInset, MaxContentWidth, Spacing} from "@/constants/theme";
 
 export default function ViewRatingsModule() {
@@ -52,6 +52,8 @@ export default function ViewRatingsModule() {
 
           {!loading && !error && ratings.length > 0 && (
               <FlatList
+                  style={ratingsStyles.listViewport}
+                  contentContainerStyle={ratingsStyles.list}
                   data={ratings}
                   renderItem={ ({item}) =>
                       ratingRow(item)
@@ -70,13 +72,7 @@ export default function ViewRatingsModule() {
 }
 
 function ratingRow(item: RatingResponse) {
-  return (
-      <ThemedView style={styles.listRow}>
-        <ThemedText>
-          user_id:{item.userId}, duck_id:{item.duckId}, isPositive:{item.isPositive ? 'true' : 'false'}
-        </ThemedText>
-      </ThemedView>
-  )
+  return <RatingResponseCard rating={item} title="Admin rating" />;
 }
 
 const styles = StyleSheet.create({
@@ -93,13 +89,9 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingBottom: BottomTabInset + Spacing.three,
     maxWidth: MaxContentWidth,
-    backgroundColor: "dark grey"
   },
   title: {
     textAlign: 'center',
     paddingBottom: 30
   },
-  listRow: {
-    backgroundColor: 'transparent',
-  }
 });

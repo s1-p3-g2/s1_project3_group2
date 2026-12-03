@@ -25,10 +25,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Configures route permissions, OAuth login, and frontend cross-origin access.
+ * Configures route permissions, OAuth login, JWT bearer authentication, and frontend access.
  *
  * @author Paul Conner & Victoria Ha
- * @version 0.1.1
+ * @version 0.1.2
  * @since 11/27/2026
  */
 @Configuration
@@ -40,7 +40,6 @@ public class SecurityConfig {
   private static final String GOOGLE_PROVIDER = "google";
   private static final String GITHUB_PROVIDER = "github";
 
-  // temporary logging stuff?
   private static final Logger LOGGER = LoggerFactory.getLogger(SecurityConfig.class);
 
   /**
@@ -53,7 +52,6 @@ public class SecurityConfig {
    * @return the configured security filter chain
    * @throws Exception if the security configuration cannot be built
    */
-  // Determines which routes to protect with oauth
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
@@ -67,7 +65,7 @@ public class SecurityConfig {
     redirectHandler.setAlwaysUseDefaultTargetUrl(true);
 
     http
-        .csrf(csrf -> csrf.disable()) // TODO: temporary while testing ratings
+        .csrf(csrf -> csrf.disable())
         .cors(cors -> {})
         .oauth2ResourceServer(server -> server.jwt(jwt -> {}))
         .authorizeHttpRequests(
@@ -102,7 +100,6 @@ public class SecurityConfig {
             oauth ->
                 oauth.successHandler(
                     (request, response, authentication) -> {
-                      // Check whether the app accepts the provider login.
                       var token = (OAuth2AuthenticationToken) authentication;
 
                       String provider = token.getAuthorizedClientRegistrationId();
@@ -130,21 +127,19 @@ public class SecurityConfig {
                         }
 
                         // Create first-time users; preserve existing users.
-                        var user = userService.findOrCreateUser(
-                            provider, providerUserId, username, profilePic, email);
+                        var user =
+                            userService.findOrCreateUser(
+                                provider, providerUserId, username, profilePic, email);
 
                         String accessToken = jwtTokenService.issueToken(user.getUserId());
                         request.getSession().setAttribute("pendingAccessToken", accessToken);
                       } catch (RuntimeException exception) {
                         // Provider login succeeded, but app sign-in was rejected.
-                        // Clear the authenticated session before returning an error.
-                        LOGGER.error(
-                            "App sign-in failed for provider {}", provider, exception);
+                        LOGGER.error("App sign-in failed for provider {}", provider, exception);
                         new SecurityContextLogoutHandler()
                             .logout(request, response, authentication);
 
-                        authorizedClientService.removeAuthorizedClient(
-                            provider, providerUserId);
+                        authorizedClientService.removeAuthorizedClient(provider, providerUserId);
 
                         int status = HttpStatus.INTERNAL_SERVER_ERROR.value();
                         String message = "Unable to complete sign-in.";
