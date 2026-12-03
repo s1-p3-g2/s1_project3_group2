@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-
+import { router } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { getAccessToken, setAccessToken } from '@/services/auth';
 
@@ -110,6 +110,7 @@ export default function LoginScreen() {
                     setEmail(verifiedEmail);
                     setErrorMessage(null);
                     setCheckingLogin(false);
+                    router.replace('/leaderboard');
                 }
             },
             (error: unknown) => {

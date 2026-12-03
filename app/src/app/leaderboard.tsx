@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import React from "react";
 
 // Set this to the URL where the Spring Boot backend is running.
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
@@ -126,7 +127,7 @@ export default function LeaderboardScreen() {
     if (loading) {
         return (
             <SafeAreaView style={styles.centered}>
-                <ActivityIndicator size="large" color={Colors.light.tint} />
+                <ActivityIndicator size="large" color={Colors.light.primary} />
                 <Text style={styles.statusText}>Loading leaderboard...</Text>
             </SafeAreaView>
         );
@@ -151,7 +152,7 @@ export default function LeaderboardScreen() {
                     <RefreshControl
                         refreshing={refreshing}
                         onRefresh={() => void fetchDucks(true)}
-                        tintColor={Colors.light.tint}
+                        tintColor={Colors.light.primary}
                     />
                 }
                 ListHeaderComponent={
@@ -298,7 +299,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 12,
         borderRadius: 10,
-        backgroundColor: Colors.light.tint,
+        backgroundColor: Colors.light.primary,
     },
     createButtonText: {
         color: '#FFFFFF',
@@ -320,7 +321,7 @@ const styles = StyleSheet.create({
     },
     rank: {
         width: 30,
-        color: Colors.light.tint,
+        color: Colors.light.primary,
         fontSize: 18,
         fontWeight: '700',
         textAlign: 'center',
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
     },
     score: {
-        color: Colors.light.tint,
+        color: Colors.light.primary,
         fontSize: 13,
         fontWeight: '600',
     },
@@ -429,7 +430,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         minHeight: 48,
         borderRadius: 10,
-        backgroundColor: Colors.light.tint,
+        backgroundColor: Colors.light.primary,
     },
     submitButtonText: {
         color: '#FFFFFF',
