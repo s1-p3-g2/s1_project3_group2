@@ -5,12 +5,17 @@
  * @since 11/16/2026
  */
 
-import { Linking, Pressable, StyleSheet, Text, View, Platform } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
 const colors = Colors.light;
 const BACKEND_URL = 'http://localhost:8080';
+
+// Keep the web token in memory for the lifetime of this page.
+let accessToken: string | null = null;
+let pendingLogin: Promise<string> | null = null;
 
 async function loginWith(provider: 'github' | 'google') {
     const url = `${BACKEND_URL}/oauth2/authorization/${provider}`;
@@ -27,7 +32,103 @@ async function loginWith(provider: 'github' | 'google') {
     }
 }
 
+async function getSignedInEmail(token: string): Promise<string> {
+    const response = await fetch(`${BACKEND_URL}/api/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'omit',
+        redirect: 'error',
+    });
+
+    if (!response.ok) {
+        throw new Error('Could not verify your account. Please sign in again.');
+    }
+
+    const profile = await response.json();
+    if (profile.authenticated !== true || typeof profile.email !== 'string') {
+        throw new Error('The backend did not return a signed-in account.');
+    }
+
+    return profile.email;
+}
+
+async function collectAndVerifyToken(): Promise<string> {
+    const response = await fetch(`${BACKEND_URL}/api/auth/token`, {
+        method: 'POST',
+        credentials: 'include',
+        redirect: 'error',
+    });
+
+    if (!response.ok) {
+        throw new Error('Could not collect your login token. Please sign in again.');
+    }
+
+    const body = await response.json();
+    if (typeof body.access_token !== 'string' || !body.access_token) {
+        throw new Error('The backend did not return a login token.');
+    }
+
+    const email = await getSignedInEmail(body.access_token);
+    accessToken = body.access_token;
+    return email;
+}
+
 export default function LoginScreen() {
+    const [checkingLogin, setCheckingLogin] = useState(false);
+    const [email, setEmail] = useState<string | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (Platform.OS !== 'web' || typeof window === 'undefined') {
+            return;
+        }
+
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('oauth') === 'success') {
+            // Consume the callback marker once, including during React development remounts.
+            url.searchParams.delete('oauth');
+            window.history.replaceState(window.history.state, '', url.toString());
+
+            if (!pendingLogin) {
+                accessToken = null;
+                pendingLogin = collectAndVerifyToken().finally(() => {
+                    pendingLogin = null;
+                });
+            }
+        }
+
+        const login = pendingLogin ?? (accessToken ? getSignedInEmail(accessToken) : null);
+        if (!login) {
+            return;
+        }
+
+        let active = true;
+        setCheckingLogin(true);
+
+        login.then(
+            (verifiedEmail) => {
+                if (active) {
+                    setEmail(verifiedEmail);
+                    setErrorMessage(null);
+                    setCheckingLogin(false);
+                }
+            },
+            (error: unknown) => {
+                if (active) {
+                    accessToken = null;
+                    setEmail(null);
+                    setErrorMessage(
+                        error instanceof Error ? error.message : 'Please sign in again.'
+                    );
+                    setCheckingLogin(false);
+                }
+            }
+        );
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
     return (
         <View style={styles.container}>
             <View style={styles.heading}>
@@ -36,36 +137,40 @@ export default function LoginScreen() {
                 <Text style={styles.description}>
                     A community-affirmed leaderboard of rubber ducks.
                 </Text>
+
+                {checkingLogin && <Text style={styles.description}>Finishing sign-in…</Text>}
+                {email && <Text style={styles.description}>Signed in as {email}</Text>}
+                {errorMessage && <Text style={styles.description}>{errorMessage}</Text>}
             </View>
 
-            {/*AN: button is label, color and pressfeedback. title is label, onPress runs the code in the not-lambda
-          Pressable on the other hand, handles clicks and taps nested text is the label. its more customisable than button like it has spacing shape and colors. accessibilityRole tells assistive tech this acts as a button.*/}
+            {/* AN: Pressable handles clicks and taps; accessibilityRole labels it as a button. */}
+            {!checkingLogin && !email && (
+                <View style={styles.buttons}>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => loginWith('github')}
+                        style={({ pressed }) => [
+                            styles.button,
+                            styles.githubButton,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <Text style={styles.githubText}>Login with GitHub</Text>
+                    </Pressable>
 
-            <View style={styles.buttons}>
-                <Pressable
-                    accessibilityRole="button"
-                    onPress={() => loginWith('github')}
-                    style={({ pressed }) => [
-                        styles.button,
-                        styles.githubButton,
-                        pressed && styles.pressed,
-                    ]}
-                >
-                    <Text style={styles.githubText}>Login with GitHub</Text>
-                </Pressable>
-
-                <Pressable
-                    accessibilityRole="button"
-                    onPress={() => loginWith('google')}
-                    style={({ pressed }) => [
-                        styles.button,
-                        styles.googleButton,
-                        pressed && styles.pressed,
-                    ]}
-                >
-                    <Text style={styles.googleText}>Login with Google</Text>
-                </Pressable>
-            </View>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => loginWith('google')}
+                        style={({ pressed }) => [
+                            styles.button,
+                            styles.googleButton,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <Text style={styles.googleText}>Login with Google</Text>
+                    </Pressable>
+                </View>
+            )}
         </View>
     );
 }
@@ -132,7 +237,7 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
     googleText: {
-        color: colors.text,
+        color: colors.googleText,
         fontSize: 16,
         fontWeight: '600',
         textAlign: 'center',
