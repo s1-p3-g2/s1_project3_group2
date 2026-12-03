@@ -71,7 +71,7 @@ public class UserService {
                 .orElse(false);
     }
     //RequireAd- yeah honestly.
-    private void requireAdmin(Authentication authentication) {
+    public void requireAdmin(Authentication authentication) {
         User currentUser = requireUser(authentication);
 
         if (!currentUser.isAdmin()) {
@@ -117,7 +117,7 @@ public class UserService {
                 .toList();
     }
 
-    private User requireUser(Authentication authentication) {
+    public User requireUser(Authentication authentication) {
         if (!(authentication instanceof OAuth2AuthenticationToken oauth)
                 || !oauth.isAuthenticated()) {
             throw new ResponseStatusException(
