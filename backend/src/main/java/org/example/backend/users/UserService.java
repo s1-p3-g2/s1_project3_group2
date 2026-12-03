@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 /**
  * Manages user lookup, OAuth provisioning, and administrator permissions.
@@ -166,30 +167,50 @@ public class UserService {
   }
 
   /**
-   * Looks up the database user associated with the authenticated OAuth identity.
+   * Looks up the database user associated with a JWT or OAuth session.
    *
    * @param authentication the current request's authentication
    * @return the matching database user
-   * @throws ResponseStatusException if OAuth authentication or the database user is missing
+   * @throws ResponseStatusException if authentication is invalid or the database user is missing
    */
-  // unpacks user from the autho session. paul might use this later idrk..
   @Transactional(readOnly = true)
   public User requireUser(Authentication authentication) {
-    if (!(authentication instanceof OAuth2AuthenticationToken oauth)
-        || !oauth.isAuthenticated()) {
+    if (authentication == null || !authentication.isAuthenticated()) {
       throw new ResponseStatusException(
-          HttpStatus.UNAUTHORIZED, "OAuth sign-in is required");
+          HttpStatus.UNAUTHORIZED, "Sign-in is required");
     }
 
-    String provider = oauth.getAuthorizedClientRegistrationId();
-    String providerUserId = oauth.getName();
+    if (authentication instanceof JwtAuthenticationToken jwt) {
+      String subject = jwt.getToken().getSubject();
+      long userId;
+      try {
+        userId = Long.parseLong(subject);
+      } catch (NumberFormatException exception) {
+        throw new ResponseStatusException(
+            HttpStatus.UNAUTHORIZED, "Invalid user ID in access token");
+      }
 
-    return userRepository
-        .findByProviderAndAuthSub(provider, providerUserId)
-        .orElseThrow(
-            () ->
-                new ResponseStatusException(
-                    HttpStatus.FORBIDDEN, "No app user exists for this session."));
+      if (userId <= 0) {
+        throw new ResponseStatusException(
+            HttpStatus.UNAUTHORIZED, "Invalid user ID in access token");
+      }
+
+      return findUser(userId);
+    }
+
+    if (authentication instanceof OAuth2AuthenticationToken oauth) {
+      String provider = oauth.getAuthorizedClientRegistrationId();
+      String providerUserId = oauth.getName();
+
+      return userRepository
+          .findByProviderAndAuthSub(provider, providerUserId)
+          .orElseThrow(
+              () -> new ResponseStatusException(
+                  HttpStatus.FORBIDDEN, "No app user exists for this session."));
+    }
+
+    throw new ResponseStatusException(
+        HttpStatus.UNAUTHORIZED, "Sign-in is required");
   }
 
   /**

@@ -69,6 +69,7 @@ public class SecurityConfig {
     http
         .csrf(csrf -> csrf.disable()) // TODO: temporary while testing ratings
         .cors(cors -> {})
+        .oauth2ResourceServer(server -> server.jwt(jwt -> {}))
         .authorizeHttpRequests(
             auth ->
                 auth
