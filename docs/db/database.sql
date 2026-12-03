@@ -24,7 +24,7 @@ CREATE TABLE users
     provider_user_id     varchar(255)        NOT NULL,
         CONSTRAINT unique_provider_user_id UNIQUE (provider, provider_user_id),
     is_admin             BOOLEAN             NOT NULL DEFAULT FALSE,
-    email                varchar(128) UNIQUE,
+    email                varchar(128) UNIQUE
 );
 
 CREATE TABLE ducks
