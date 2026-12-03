@@ -78,11 +78,13 @@ class RatingIntegrationTest {
     userRepository.deleteAll();
 
     User user = userService.findOrCreateUser(
-        "github", "rating-test-user", "Rating Tester", null);
+        "github", "rating-test-user", "Rating Tester", null, "rating-test-user@example.test");
     User secondUser = userService.findOrCreateUser(
-        "github", "rating-test-user-2", "Second Rating Tester", null);
+        "github", "rating-test-user-2", "Second Rating Tester", null,
+        "rating-test-user-2@example.test");
     User thirdUser = userService.findOrCreateUser(
-        "github", "rating-test-user-3", "Third Rating Tester", null);
+        "github", "rating-test-user-3", "Third Rating Tester", null,
+        "rating-test-user-3@example.test");
     userId = Math.toIntExact(user.getUserId());
     secondUserId = Math.toIntExact(secondUser.getUserId());
     thirdUserId = Math.toIntExact(thirdUser.getUserId());
