@@ -116,6 +116,7 @@ class RatingIntegrationTest {
   @Test
   void httpRatingCreateTest() throws Exception {
     mockMvc.perform(post("/api/v1/ratings")
+            .principal(adminAuthentication())
             .contentType(MediaType.APPLICATION_JSON)
             .content(String.format(
                 "{\"userId\":%d,\"duckId\":%d,\"isPositive\":false}", userId, duckId)))
@@ -131,6 +132,7 @@ class RatingIntegrationTest {
     ratingRepository.save(new Rating(userId, duckId, false));
 
     mockMvc.perform(put("/api/v1/ratings")
+            .principal(adminAuthentication())
             .contentType(MediaType.APPLICATION_JSON)
             .content(String.format(
                 "{\"userId\":%d,\"duckId\":%d,\"isPositive\":true}", userId, duckId)))
@@ -142,16 +144,19 @@ class RatingIntegrationTest {
   void httpRatingGetTest() throws Exception {
     ratingRepository.save(new Rating(userId, duckId, false));
 
-    mockMvc.perform(get("/api/v1/ratings/ducks/" + duckId + "/users/" + userId))
+    mockMvc.perform(get("/api/v1/ratings/ducks/" + duckId + "/users/" + userId)
+            .principal(adminAuthentication()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.isPositive").value(false));
 
-    mockMvc.perform(get("/api/v1/ratings/users/" + userId))
+    mockMvc.perform(get("/api/v1/ratings/users/" + userId)
+            .principal(adminAuthentication()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalElements").value(1))
         .andExpect(jsonPath("$.content[0].duckId").value(duckId));
 
-    mockMvc.perform(get("/api/v1/ratings/ducks/" + duckId))
+    mockMvc.perform(get("/api/v1/ratings/ducks/" + duckId)
+            .principal(adminAuthentication()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalElements").value(1));
   }
@@ -159,7 +164,8 @@ class RatingIntegrationTest {
   @Test
   void httpRatingDeleteTest() throws Exception {
     ratingRepository.save(new Rating(userId, duckId, false));
-    mockMvc.perform(delete("/api/v1/ratings/ducks/" + duckId + "/users/" + userId))
+    mockMvc.perform(delete("/api/v1/ratings/ducks/" + duckId + "/users/" + userId)
+            .principal(adminAuthentication()))
         .andExpect(status().isNoContent());
 
     assertTrue(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(duckId, userId).isEmpty());
@@ -169,7 +175,8 @@ class RatingIntegrationTest {
   void ratingsCollectionReturnsSpringPageShape() throws Exception {
     ratingRepository.save(new Rating(secondUserId, secondDuckId, true));
 
-    mockMvc.perform(get("/api/v1/ratings"))
+    mockMvc.perform(get("/api/v1/ratings")
+            .principal(adminAuthentication()))
         .andExpect(status().isOk())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(jsonPath("$.content").isArray())
@@ -182,6 +189,7 @@ class RatingIntegrationTest {
     ratingRepository.save(new Rating(userId, duckId, false));
 
     mockMvc.perform(post("/api/v1/ratings")
+            .principal(adminAuthentication())
             .contentType(MediaType.APPLICATION_JSON)
             .content(String.format(
                 "{\"userId\":%d,\"duckId\":%d,\"isPositive\":true}", userId, duckId)))
@@ -190,16 +198,19 @@ class RatingIntegrationTest {
 
   @Test
   void missingRatingReturnsNotFound() throws Exception {
-    mockMvc.perform(get("/api/v1/ratings/ducks/" + duckId + "/users/" + userId))
+    mockMvc.perform(get("/api/v1/ratings/ducks/" + duckId + "/users/" + userId)
+            .principal(adminAuthentication()))
         .andExpect(status().isNotFound());
 
-    mockMvc.perform(delete("/api/v1/ratings/users/" + userId + "/ducks/" + duckId))
+    mockMvc.perform(delete("/api/v1/ratings/users/" + userId + "/ducks/" + duckId)
+            .principal(adminAuthentication()))
         .andExpect(status().isNotFound());
   }
 
   @Test
   void filteredEmptyPagesReturnOk() throws Exception {
     mockMvc.perform(get("/api/v1/ratings/ducks/" + duckId)
+            .principal(adminAuthentication())
             .param("page", "0")
             .param("size", "20"))
         .andExpect(status().isOk())
@@ -207,6 +218,7 @@ class RatingIntegrationTest {
         .andExpect(jsonPath("$.totalElements").value(0));
 
     mockMvc.perform(get("/api/v1/ratings/users/" + userId)
+            .principal(adminAuthentication())
             .param("page", "0")
             .param("size", "20"))
         .andExpect(status().isOk())
@@ -218,7 +230,8 @@ class RatingIntegrationTest {
   void alternateDeleteRouteDeletesRating() throws Exception {
     ratingRepository.save(new Rating(userId, duckId, false));
 
-    mockMvc.perform(delete("/api/v1/ratings/users/" + userId + "/ducks/" + duckId))
+    mockMvc.perform(delete("/api/v1/ratings/users/" + userId + "/ducks/" + duckId)
+            .principal(adminAuthentication()))
         .andExpect(status().isNoContent());
 
     assertTrue(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(duckId, userId).isEmpty());
@@ -233,6 +246,7 @@ class RatingIntegrationTest {
     ));
 
     mockMvc.perform(get("/api/v1/ratings/ducks/" + duckId)
+            .principal(adminAuthentication())
             .param("page", "1")
             .param("size", "2"))
         .andExpect(status().isOk())
