@@ -1,14 +1,19 @@
 package org.example.backend.rating;
 
+import org.example.backend.duck.Duck;
+import org.example.backend.duck.DuckRepository;
 import org.example.backend.rating.dtos.DuckRankingResponse;
 import org.example.backend.rating.dtos.RatingRequest;
 import org.example.backend.rating.dtos.RatingResponse;
-import org.example.backend.utils.UserUtils;
+import org.example.backend.users.UserRepository;
+import org.example.backend.users.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 // TODO: review error handling at a later point
 
@@ -29,7 +34,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class RatingService {
 
   private final RatingRepository ratingRepository;
-  //  private final UserRepository userRepository;
+  private final UserService userService;
+  private final UserRepository userRepository;
+  private final DuckRepository duckRepository;
 
   /**
    * Rating service constructor, automatically called by Spring Boot on initialization.
@@ -37,9 +44,12 @@ public class RatingService {
    * @param ratingRepository The database access object that the service uses to interface with the
    *                         database rating table
    */
-  public RatingService(RatingRepository ratingRepository) {
+  public RatingService(RatingRepository ratingRepository, UserService userService,
+      UserRepository userRepository, DuckRepository duckRepository) {
     this.ratingRepository = ratingRepository;
-    // this.userRepository = userRepository;
+    this.userRepository = userRepository;
+    this.userService = userService;
+    this.duckRepository = duckRepository;
   }
 
   /**
@@ -49,7 +59,8 @@ public class RatingService {
    * @return A {@link Page} containing {@link RatingResponse} objects
    */
   @Transactional(readOnly = true)
-  public Page<RatingResponse> getRatings(Pageable pageable) {
+  public Page<RatingResponse> getRatings(Pageable pageable, Authentication auth) {
+    userService.requireAdmin(auth);
     return ratingRepository.findAll(pageable)
         .map(this::ratingResponseInit);
   }
@@ -63,7 +74,8 @@ public class RatingService {
    * @return A {@link Page} containing {@link RatingResponse} objects
    */
   @Transactional(readOnly = true)
-  public Page<RatingResponse> getRatingsByUser(int userId, Pageable pageable) {
+  public Page<RatingResponse> getRatingsByUser(int userId, Pageable pageable, Authentication auth) {
+    userService.requireAdmin(auth);
     return ratingRepository.findByRatingId_UserId(userId, pageable)
         .map(this::ratingResponseInit);
   }
@@ -76,7 +88,8 @@ public class RatingService {
    * @return A {@link Page} containing {@link RatingResponse} objects
    */
   @Transactional(readOnly = true)
-  public Page<RatingResponse> getRatingsByDuck(int duckId, Pageable pageable) {
+  public Page<RatingResponse> getRatingsByDuck(int duckId, Pageable pageable, Authentication auth) {
+    userService.requireAdmin(auth);
     return ratingRepository.findByRatingId_DuckId(duckId, pageable)
         .map(this::ratingResponseInit);
   }
@@ -89,11 +102,12 @@ public class RatingService {
    * @return The resulting rating information as a {@link RatingResponse} object
    */
   @Transactional(readOnly = true)
-  public RatingResponse getRating(int userId, int duckId) {
+  public RatingResponse getRating(int userId, int duckId, Authentication auth) {
+    userService.requireAdmin(auth);
     return ratingResponseInit(ratingRepository
         .findByRatingId_DuckIdAndRatingId_UserId(duckId, userId)
         .orElseThrow(() ->
-            new RuntimeException("getRating: Requested rating doesnt exist")
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "getRating: Requested rating doesnt exist")
         ));
   }
 
@@ -104,10 +118,11 @@ public class RatingService {
    * @param duckId 1-indexed, a duck_id from the duck table
    */
   @Transactional
-  public void deleteRating(int userId, int duckId) {
+  public void deleteRating(int userId, int duckId, Authentication auth) {
+    userService.requireAdmin(auth);
     long numDel = ratingRepository.deleteByRatingId_DuckIdAndRatingId_UserId(duckId, userId);
     if (numDel == 0) {
-      throw new RuntimeException("deleteRating: No such rating exists");
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "deleteRating: No such rating exists");
     }
   }
 
@@ -120,18 +135,31 @@ public class RatingService {
    * @return The resulting rating information as a {@link RatingResponse} object
    */
   @Transactional
-  public RatingResponse createRating(RatingRequest request) {
+  public RatingResponse createRating(RatingRequest request, Authentication auth) {
+    userService.requireAdmin(auth);
     if (request.duckId() < 0) {
-      throw new RuntimeException("createRating: Invalid duckId, less than zero");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createRating: Invalid duckId, less than zero");
     }
     if (request.userId() < 0) {
-      throw new RuntimeException("createRating: Invalid userId, less than zero");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "createRating: Invalid userId, less than zero");
     }
+
+    userRepository.findById((long) request.userId())
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "User does not exist"
+        ));
+
+    duckRepository.findById(request.duckId())
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "Duck does not exist"
+        ));
+
+
     if (ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(
         request.duckId(),
         request.userId()).isPresent()
     ) {
-      throw new RuntimeException("createRating: Invalid request, rating already exists");
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "createRating: Invalid request, rating already exists");
     }
     return ratingResponseInit(ratingRepository.save(ratingInit(request)));
   }
@@ -144,20 +172,31 @@ public class RatingService {
    * @return The resulting rating information as a {@link RatingResponse} object
    */
   @Transactional
-  public RatingResponse changeRating(RatingRequest request) {
+  public RatingResponse changeRating(RatingRequest request, Authentication auth) {
+    userService.requireAdmin(auth);
     if (request.duckId() < 0) {
-      throw new RuntimeException("changeRating: Invalid duckId, less than zero");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "changeRating: Invalid duckId, less than zero");
     }
     if (request.userId() < 0) {
-      throw new RuntimeException("changeRating: Invalid userId, less than zero");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "changeRating: Invalid userId, less than zero");
     }
+
+    userRepository.findById((long) request.userId())
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "User does not exist"
+        ));
+
+    duckRepository.findById(request.duckId())
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "Duck does not exist"
+        ));
 
     Rating result = ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(
             request.duckId(),
             request.userId()
         )
         .orElseThrow(() ->
-            new RuntimeException("changeRating: Requested rating does not exist")
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "changeRating: Requested rating does not exist")
         );
     // Flips boolean value of rating, can only change boolean
     result.setPositive(request.isPositive());
@@ -174,11 +213,11 @@ public class RatingService {
   // TODO: Revisit when oauth is implemented
   @Transactional(readOnly = true)
   public RatingResponse getMyRating(int duckId, Authentication auth) {
-    int userId = UserUtils.getUserIdFromAuth(auth);
+    long userId = userService.requireUser(auth).getUserId();
     return ratingResponseInit(ratingRepository
-        .findByRatingId_DuckIdAndRatingId_UserId(duckId, userId)
+        .findByRatingId_DuckIdAndRatingId_UserId(duckId, (int) userId)
         .orElseThrow(() ->
-            new RuntimeException("getMyRating: Requested rating does not exist")
+            new ResponseStatusException(HttpStatus.NOT_FOUND,"getMyRating: Requested rating does not exist")
         ));
   }
 
@@ -188,12 +227,11 @@ public class RatingService {
    * @param auth The JWT Authentication automatically passed
    * @return A {@link Page} containing {@link RatingResponse} objects
    */
-  // TODO: Revisit when oauth is implemented
   @Transactional(readOnly = true)
   public Page<RatingResponse> getMyRatings(Authentication auth, Pageable pageable) {
-    int userId = UserUtils.getUserIdFromAuth(auth);
+    long userId = userService.requireUser(auth).getUserId();
     // Uses custom function to replace instances of Ratings with RatingResponses
-    return ratingRepository.findByRatingId_UserId(userId, pageable)
+    return ratingRepository.findByRatingId_UserId((int) userId, pageable)
         .map(this::ratingResponseInit);
   }
 
@@ -205,17 +243,16 @@ public class RatingService {
    * @param isPositive The desired approval/disaproval of the duck in question
    * @return The resulting rating information as a {@link RatingResponse} object
    */
-  // TODO: Revisit when oauth is implemented
   @Transactional
   public RatingResponse changeMyRating(int duckId, Authentication auth, boolean isPositive) {
-    int userId = UserUtils.getUserIdFromAuth(auth);
-    Rating result = ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(duckId, userId)
+    long userId = userService.requireUser(auth).getUserId();
+    Rating result = ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(duckId, (int) userId)
         .orElseThrow(() ->
-            new RuntimeException(
-                "changeMyRating: Unknown error during findByRatingId_DuckIdAndRatingId_UserId")
+            new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "changeMyRating: Rating not found")
         );
     if (result.isPositive() == isPositive) {
-      throw new RuntimeException(
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "changeMyRating: Desired rating is the same as the current rating");
     }
     result.setPositive(isPositive);
@@ -228,15 +265,13 @@ public class RatingService {
    * @param duckId Represents the database id for a single duck
    * @param auth   The JWT Authentication automatically passed
    */
-  // TODO: Revisit when oauth is implemented
   @Transactional
   public void deleteMyRating(int duckId, Authentication auth) {
-    int userId = UserUtils.getUserIdFromAuth(auth);
-    Rating result = ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(duckId, userId)
+    long userId = userService.requireUser(auth).getUserId();
+    Rating result = ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(duckId, (int) userId)
         .orElseThrow(() ->
-            new RuntimeException(
-                "deleteMyRating: Unknown repository error during "
-                    + "findByRatingId_DuckIdAndRatingId_UserId")
+            new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "deleteMyRating: Rating not found")
         );
     ratingRepository.delete(result);
   }
@@ -247,17 +282,16 @@ public class RatingService {
    * @param duckId Represents the database id for a single duck
    * @return The resulting rating information as a {@link RatingResponse} object
    */
-  // TODO: Revisit when oauth is implemented
   @Transactional
   public RatingResponse makeMyRating(int duckId, Authentication auth, boolean isPositive) {
-    int userId = UserUtils.getUserIdFromAuth(auth);
+    long userId = userService.requireUser(auth).getUserId();
     if (ratingRepository
-        .findByRatingId_DuckIdAndRatingId_UserId(duckId, userId)
+        .findByRatingId_DuckIdAndRatingId_UserId(duckId, (int) userId)
         .isPresent()) {
-      throw new RuntimeException("makeMyRating: Rating already exists");
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "makeMyRating: Rating already exists");
     }
     // Uses a custom mapping function
-    return ratingResponseInit(ratingRepository.save(new Rating(userId, duckId, isPositive)));
+    return ratingResponseInit(ratingRepository.save(new Rating((int) userId, duckId, isPositive)));
   }
 
   /**
@@ -269,15 +303,17 @@ public class RatingService {
   @Transactional(readOnly = true)
   public DuckRankingResponse getDuckRanking(int duckId) {
     int score = ratingRepository.getDuckRatingScore(duckId).orElseThrow(() ->
-        new RuntimeException("getDuckRanking: Unknown repository error during getDuckRatingScore")
+        new ResponseStatusException(HttpStatus.NOT_FOUND,
+            "getDuckRanking: Ranking not found")
     );
 
     int position = ratingRepository.getDuckRank(duckId).orElseThrow(() ->
-        new RuntimeException("getDuckRanking: Unknown repository error during getDuckRank")
+        new ResponseStatusException(HttpStatus.NOT_FOUND,
+            "getDuckRanking: Position not found")
     );
 
     if (position <= 0) {
-      throw new RuntimeException("getDuckRanking: Invalid Rank obtained from getDuckRank");
+      throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "getDuckRanking: Invalid Rank obtained from getDuckRank");
     }
 
     return new DuckRankingResponse(duckId, score, position);

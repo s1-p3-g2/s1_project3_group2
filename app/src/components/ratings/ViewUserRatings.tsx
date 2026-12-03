@@ -1,8 +1,8 @@
-import {ActivityIndicator, Button, FlatList, StyleSheet, View} from "react-native";
+import {ActivityIndicator, Button, FlatList, StyleSheet} from "react-native";
 import {getRatingByDuck, getRatingByUser, getRatings, RatingResponse} from "@/services/ratings-api";
 import {useState} from "react";
-import {ThemedView} from "@/components/themed-view";
-import {ThemedText} from "@/components/themed-text";
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsStyles} from "./ratings-theme";
+import {RatingResponseCard} from "./RatingResponseCard";
 import {BottomTabInset, MaxContentWidth, Spacing} from "@/constants/theme";
 import {TextInput, useNativeState} from "@expo/ui";
 
@@ -53,7 +53,7 @@ export default function ViewUserRatingsModule() {
             User Id
           </ThemedText>
           <TextInput
-              // style={styles.input}
+            style={ratingsStyles.input}
               placeholder="eg. 1"
               value={userId}
           />
@@ -86,13 +86,7 @@ export default function ViewUserRatingsModule() {
 }
 
 function ratingRow(item: RatingResponse) {
-  return (
-      <ThemedView style={styles.listRow}>
-        <ThemedText>
-          user_id:{item.userId}, duck_id:{item.duckId}, isPositive:{item.isPositive ? 'true' : 'false'}
-        </ThemedText>
-      </ThemedView>
-  )
+  return <RatingResponseCard rating={item} title="User rating" />;
 }
 
 const styles = StyleSheet.create({
@@ -111,13 +105,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.three,
-    backgroundColor: '#333',
   },
   title: {
     textAlign: 'center',
     paddingBottom: 30
   },
-  listRow: {
-    backgroundColor: 'transparent',
-  }
 });

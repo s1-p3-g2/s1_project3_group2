@@ -15,7 +15,7 @@ import { afterEach, describe, expect, jest, test } from '@jest/globals';
 import { fireEvent, render } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
-import LoginScreen from '../src/app/login';
+import LoginScreen from '../src/app/(tabs)/login';
 
 describe('Login screen', () => {
     // Restore the real function after each test to keep tests independent.

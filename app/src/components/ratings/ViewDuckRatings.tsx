@@ -1,8 +1,8 @@
-import {ActivityIndicator, Button, FlatList, StyleSheet, View} from "react-native";
+import {ActivityIndicator, Button, FlatList, StyleSheet} from "react-native";
 import {getRatingByDuck, getRatings, RatingResponse} from "@/services/ratings-api";
 import {useState} from "react";
-import {ThemedView} from "@/components/themed-view";
-import {ThemedText} from "@/components/themed-text";
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsStyles} from "./ratings-theme";
+import {RatingResponseCard} from "./RatingResponseCard";
 import {BottomTabInset, MaxContentWidth, Spacing} from "@/constants/theme";
 import {TextInput, useNativeState} from "@expo/ui";
 
@@ -54,7 +54,8 @@ export default function ViewDuckRatingsModule() {
             Duck Id
           </ThemedText>
           <TextInput
-              placeholder="eg. 2"
+            style={ratingsStyles.input}
+            placeholder="eg. 2"
               value={duckId}
           />
           {loading && <ActivityIndicator />}
@@ -67,6 +68,8 @@ export default function ViewDuckRatingsModule() {
 
           {!loading && !error && ratings.length > 0 && (
               <FlatList
+                  style={ratingsStyles.listViewport}
+                  contentContainerStyle={ratingsStyles.list}
                   data={ratings}
                   renderItem={ ({item}) =>
                       ratingRow(item)
@@ -85,13 +88,7 @@ export default function ViewDuckRatingsModule() {
 }
 
 function ratingRow(item: RatingResponse) {
-  return (
-      <ThemedView style={styles.listRow}>
-        <ThemedText>
-          user_id:{item.userId}, duck_id:{item.duckId}, isPositive:{item.isPositive ? 'true' : 'false'}
-        </ThemedText>
-      </ThemedView>
-  )
+  return <RatingResponseCard rating={item} title="Duck rating" />;
 }
 
 const styles = StyleSheet.create({
@@ -110,13 +107,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.three,
-    backgroundColor: '#333',
   },
   title: {
     textAlign: 'center',
     paddingBottom: 30
   },
-  listRow: {
-    backgroundColor: 'transparent',
-  }
 });
