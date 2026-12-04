@@ -11,7 +11,7 @@ const BACKEND_URL = 'http://localhost:8080';
 type SettingsState =
     | { status: 'loading' }
     | { status: 'error'; message: string }
-    | { status: 'ready'; username: string | null; isAdmin: boolean };
+    | { status: 'ready'; username: string | null };
 
 async function loadSettings(signal: AbortSignal): Promise<SettingsState> {
     const token = getAccessToken();
@@ -42,7 +42,6 @@ async function loadSettings(signal: AbortSignal): Promise<SettingsState> {
     return {
         status: 'ready',
         username: typeof profile.username === 'string' ? profile.username : null,
-        isAdmin: profile.isAdmin === true,
     };
 }
 
@@ -73,9 +72,28 @@ export default function SettingsScreen() {
     return (
         <View style={styles.screen}>
             <View style={styles.content}>
-                <Text style={styles.title} accessibilityRole="header">
-                    Settings
-                </Text>
+                <View style={styles.header}>
+                    <Text style={styles.title} accessibilityRole="header">
+                        Settings
+                    </Text>
+
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                            if (router.canGoBack()) {
+                                router.back();
+                            } else {
+                                router.replace('/');
+                            }
+                        }}
+                        style={({ pressed }) => [
+                            styles.button,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <Text style={styles.label}>Back</Text>
+                    </Pressable>
+                </View>
 
                 {state.status === 'loading' && (
                     <Text style={styles.text}>Loading settings…</Text>
@@ -86,27 +104,10 @@ export default function SettingsScreen() {
                 )}
 
                 {state.status === 'ready' && (
-                    <>
-                        <View style={styles.profile}>
-                            <Text style={styles.label}>Display name</Text>
-                            <Text style={styles.text}>
-                                {state.username ?? 'Unavailable'}
-                            </Text>
-                        </View>
-
-                        {state.isAdmin && (
-                            <Pressable
-                                accessibilityRole="button"
-                                onPress={() => router.push('/admin')}
-                                style={({ pressed }) => [
-                                    styles.button,
-                                    pressed && styles.pressed,
-                                ]}
-                            >
-                                <Text style={styles.label}>Manage admins</Text>
-                            </Pressable>
-                        )}
-                    </>
+                    <View style={styles.profile}>
+                        <Text style={styles.label}>Display name</Text>
+                        <Text style={styles.text}>{state.username ?? 'Unavailable'}</Text>
+                    </View>
                 )}
             </View>
         </View>
@@ -124,6 +125,12 @@ const styles = StyleSheet.create({
         alignSelf: 'center',
         padding: 24,
         gap: 16,
+    },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 12,
     },
     title: {
         color: colors.text,

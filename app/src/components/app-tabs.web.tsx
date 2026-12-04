@@ -1,4 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, usePathname } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import {
   Tabs,
   TabList,
@@ -8,7 +9,6 @@ import {
   TabListProps,
 } from 'expo-router/ui';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useState } from 'react';
 import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
 
 import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -63,52 +63,56 @@ export function TabButton({ children, isFocused, ref: _ref, ...props }: TabTrigg
 export function CustomTabList(props: TabListProps) {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const pathname = usePathname();
   const [access, setAccess] = useState<NavAccess>(null);
+  const previousToken = useRef<string | null>(null);
 
-  useFocusEffect(
-      useCallback(() => {
-        setAccess(null);
+  useEffect(() => {
+    const token = getAccessToken();
 
-        const token = getAccessToken();
-        if (!token) {
+    if (token !== previousToken.current) {
+      previousToken.current = token;
+      setAccess(null);
+    }
+
+    if (!token) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function checkNavAccess() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+          credentials: 'omit',
+          redirect: 'error',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+
+        const profile = response.ok ? await response.json() : null;
+
+        if (controller.signal.aborted || getAccessToken() !== token) {
           return;
         }
 
-        const controller = new AbortController();
-
-        async function checkNavAccess() {
-          try {
-            const response = await fetch(`${API_BASE_URL}/api/me`, {
-              headers: { Authorization: `Bearer ${token}` },
-              credentials: 'omit',
-              redirect: 'error',
-              cache: 'no-store',
-              signal: controller.signal,
-            });
-
-            if (!response.ok) {
-              return;
-            }
-
-            const profile = await response.json();
-            if (
-                !controller.signal.aborted &&
-                getAccessToken() === token &&
-                profile.authenticated === true
-            ) {
-              setAccess(profile.isAdmin === true ? 'admin' : 'member');
-            }
-          } catch {
-            if (!controller.signal.aborted) {
-              setAccess(null);
-            }
-          }
+        if (profile?.authenticated !== true) {
+          setAccess(null);
+          return;
         }
 
-        void checkNavAccess();
-        return () => controller.abort();
-      }, [])
-  );
+        setAccess(profile.isAdmin === true ? 'admin' : 'member');
+      } catch {
+        if (!controller.signal.aborted && getAccessToken() === token) {
+          setAccess(null);
+        }
+      }
+    }
+
+    void checkNavAccess();
+    return () => controller.abort();
+  }, [pathname]);
 
   return (
       <View {...props} style={styles.tabListContainer}>
