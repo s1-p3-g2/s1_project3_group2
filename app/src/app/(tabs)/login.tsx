@@ -1,8 +1,8 @@
 /**
  * @author Victoria Ha
- * @version 0.1.0
+ * @version 0.1.1
  * Description: Login screen with GitHub and Google sign-in buttons.
- * @since 11/16/2026
+ * @since 12/3/2026
  */
 
 import { useEffect, useState } from 'react';
@@ -110,7 +110,7 @@ export default function LoginScreen() {
                     setEmail(verifiedEmail);
                     setErrorMessage(null);
                     setCheckingLogin(false);
-                    router.replace('/leaderboard');
+                    router.replace('/');
                 }
             },
             (error: unknown) => {
@@ -196,18 +196,18 @@ const styles = StyleSheet.create({
         marginBottom: 12,
     },
     title: {
+        color: colors.text,
         fontSize: 32,
         fontWeight: 'bold',
-        color: colors.text,
         textAlign: 'center',
     },
     description: {
+        color: colors.textSecondary,
         fontSize: 16,
         lineHeight: 24,
-        color: colors.textSecondary,
-        textAlign: 'center',
         marginTop: 12,
         maxWidth: 320,
+        textAlign: 'center',
     },
     buttons: {
         width: '100%',
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     githubText: {
         color: colors.githubText,
         fontSize: 16,
-        fontWeight: '600',
+        fontWeight: '700',
         textAlign: 'center',
     },
     googleText: {

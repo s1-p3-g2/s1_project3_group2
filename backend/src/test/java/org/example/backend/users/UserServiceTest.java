@@ -19,7 +19,9 @@ import static org.mockito.Mockito.*;
  * @author Victoria Ha
  * @version 0.1.0
  * Description:  I mean it's a buncha tests.. not much to say or do there??
- * @since 11/10/2026
+ * 12/3 - adds protections on promotion (you can't promote a user in the db that doesnt have an email)
+ *
+ * @since 12/3/2026
  */
 class UserServiceTest {
 
@@ -89,8 +91,8 @@ class UserServiceTest {
     @Test
     void getUsersRejectsAnonymousCaller() {
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.getUsers(null)
+            ResponseStatusException.class,
+            () -> service.getUsers(null)
         );
 
         assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
@@ -103,8 +105,8 @@ class UserServiceTest {
         authentication.setAuthenticated(false);
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.getUsers(authentication)
+            ResponseStatusException.class,
+            () -> service.getUsers(authentication)
         );
 
         assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
@@ -114,11 +116,11 @@ class UserServiceTest {
     @Test
     void getUsersRejectsSignedInUserWithoutDatabaseRecord() {
         when(repository.findByProviderAndAuthSub("github", "123"))
-                .thenReturn(Optional.empty());
+            .thenReturn(Optional.empty());
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.getUsers(signedInAuthentication())
+            ResponseStatusException.class,
+            () -> service.getUsers(signedInAuthentication())
         );
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
@@ -130,8 +132,8 @@ class UserServiceTest {
         mockSignedInUser(false);
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.getUsers(signedInAuthentication())
+            ResponseStatusException.class,
+            () -> service.getUsers(signedInAuthentication())
         );
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
@@ -147,25 +149,25 @@ class UserServiceTest {
         when(listedUser.getUsername()).thenReturn("Duck owner");
         when(listedUser.getBio()).thenReturn("I like ducks");
         when(listedUser.getProfilePic())
-                .thenReturn("https://example.com/duck.png");
+            .thenReturn("https://example.com/duck.png");
         when(listedUser.isAdmin()).thenReturn(false);
         when(listedUser.getEmail()).thenReturn("duck@example.com");
 
         when(repository.findAll()).thenReturn(List.of(listedUser));
 
         List<UserService.UserResponse> result =
-                service.getUsers(signedInAuthentication());
+            service.getUsers(signedInAuthentication());
 
         assertEquals(
-                List.of(new UserService.UserResponse(
-                        2L,
-                        "Duck owner",
-                        "I like ducks",
-                        "https://example.com/duck.png",
-                        false,
-                        "duck@example.com"
-                )),
-                result
+            List.of(new UserService.UserResponse(
+                2L,
+                "Duck owner",
+                "I like ducks",
+                "https://example.com/duck.png",
+                false,
+                "duck@example.com"
+            )),
+            result
         );
     }
 
@@ -180,8 +182,8 @@ class UserServiceTest {
         when(signedInUser.isAdmin()).thenReturn(false);
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.getUsers(signedInAuthentication())
+            ResponseStatusException.class,
+            () -> service.getUsers(signedInAuthentication())
         );
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
@@ -195,8 +197,8 @@ class UserServiceTest {
     @Test
     void changeAdminStatusRejectsAnonymousCaller() {
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.changeAdminStatus(null, 2L, true)
+            ResponseStatusException.class,
+            () -> service.changeAdminStatus(null, 2L, true)
         );
 
         assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
@@ -208,10 +210,10 @@ class UserServiceTest {
         mockSignedInUser(false);
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.changeAdminStatus(
-                        signedInAuthentication(), 2L, true
-                )
+            ResponseStatusException.class,
+            () -> service.changeAdminStatus(
+                signedInAuthentication(), 2L, true
+            )
         );
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
@@ -225,10 +227,10 @@ class UserServiceTest {
         when(signedInUser.getUserId()).thenReturn(1L);
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.changeAdminStatus(
-                        signedInAuthentication(), 1L, true
-                )
+            ResponseStatusException.class,
+            () -> service.changeAdminStatus(
+                signedInAuthentication(), 1L, true
+            )
         );
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
@@ -242,10 +244,10 @@ class UserServiceTest {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.changeAdminStatus(
-                        signedInAuthentication(), 99L, true
-                )
+            ResponseStatusException.class,
+            () -> service.changeAdminStatus(
+                signedInAuthentication(), 99L, true
+            )
         );
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
@@ -257,6 +259,7 @@ class UserServiceTest {
         mockSignedInUser(true);
 
         User targetUser = mock(User.class);
+        when(targetUser.getEmail()).thenReturn("quackmaster@example.test");
         when(repository.findById(2L)).thenReturn(Optional.of(targetUser));
 
         service.changeAdminStatus(signedInAuthentication(), 2L, true);
@@ -270,12 +273,49 @@ class UserServiceTest {
         mockSignedInUser(true);
 
         User targetUser = mock(User.class);
+        when(targetUser.getEmail()).thenReturn("quackmaster@example.test");
         when(repository.findById(2L)).thenReturn(Optional.of(targetUser));
 
         service.changeAdminStatus(signedInAuthentication(), 2L, false);
 
         verify(targetUser).setAdmin(false);
         verify(repository).save(targetUser);
+    }
+
+    @Test
+    void changeAdminStatusRejectsPromotionWithoutStoredEmail() {
+        mockSignedInUser(true);
+
+        User targetUser = mock(User.class);
+        when(targetUser.getEmail()).thenReturn(null);
+        when(repository.findById(2L)).thenReturn(Optional.of(targetUser));
+
+        ResponseStatusException error = assertThrows(
+            ResponseStatusException.class,
+            () -> service.changeAdminStatus(signedInAuthentication(), 2L, true)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(targetUser, never()).setAdmin(anyBoolean());
+        verify(repository, never()).save(any(User.class));
+    }
+
+    @Test
+    void changeAdminStatusRejectsDemotionWithBlankStoredEmail() {
+        mockSignedInUser(true);
+
+        User targetUser = mock(User.class);
+        when(targetUser.getEmail()).thenReturn("   ");
+        when(repository.findById(2L)).thenReturn(Optional.of(targetUser));
+
+        ResponseStatusException error = assertThrows(
+            ResponseStatusException.class,
+            () -> service.changeAdminStatus(signedInAuthentication(), 2L, false)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(targetUser, never()).setAdmin(anyBoolean());
+        verify(repository, never()).save(any(User.class));
     }
     // ---------- Creating users after OAuth login ----------
 
@@ -286,37 +326,37 @@ class UserServiceTest {
     @Test
     void findOrCreateUserSavesNewNonAdminUser() {
         when(repository.findByProviderAndAuthSub("google", "456"))
-                .thenReturn(Optional.empty());
+            .thenReturn(Optional.empty());
 
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
-                "duck@example.com", "google"
+            "duck@example.com", "google"
         )).thenReturn(false);
 
         // Simulate save returning the entity that was passed to it.
         when(repository.save(any(User.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+            .thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = service.findOrCreateUser(
-                "google",
-                "456",
-                "Duck Friend",
-                "https://example.com/google-picture.png",
-                "duck@example.com"
+            "google",
+            "456",
+            "Duck Friend",
+            "https://example.com/google-picture.png",
+            "duck@example.com"
         );
 
         assertEquals("google", result.getProvider());
         assertEquals("456", result.getAuthSub());
         assertEquals("Duck Friend", result.getUsername());
         assertEquals(
-                "https://example.com/google-picture.png",
-                result.getProfilePic()
+            "https://example.com/google-picture.png",
+            result.getProfilePic()
         );
         assertEquals("duck@example.com", result.getEmail());
         assertNull(result.getBio());
         assertFalse(result.isAdmin());
 
         verify(repository).existsByEmailIgnoreCaseAndProviderNot(
-                "duck@example.com", "google"
+            "duck@example.com", "google"
         );
         verify(repository).save(result);
     }
@@ -329,42 +369,42 @@ class UserServiceTest {
     @Test
     void findOrCreateUserPreservesExistingUser() {
         User existingUser = new User(
-                "My chosen username",
-                "github",
-                "123",
-                "My custom bio",
-                "https://example.com/custom-picture.png",
-                "duck@example.com"
+            "My chosen username",
+            "github",
+            "123",
+            "My custom bio",
+            "https://example.com/custom-picture.png",
+            "duck@example.com"
         );
         existingUser.setAdmin(true);
 
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
-                "duck@example.com", "github"
+            "duck@example.com", "github"
         )).thenReturn(false);
 
         when(repository.findByProviderAndAuthSub("github", "123"))
-                .thenReturn(Optional.of(existingUser));
+            .thenReturn(Optional.of(existingUser));
 
         User result = service.findOrCreateUser(
-                "github",
-                "123",
-                "Different provider username",
-                "https://example.com/new-provider-picture.png",
-                "duck@example.com"
+            "github",
+            "123",
+            "Different provider username",
+            "https://example.com/new-provider-picture.png",
+            "duck@example.com"
         );
 
         assertSame(existingUser, result);
         assertEquals("My chosen username", result.getUsername());
         assertEquals("My custom bio", result.getBio());
         assertEquals(
-                "https://example.com/custom-picture.png",
-                result.getProfilePic()
+            "https://example.com/custom-picture.png",
+            result.getProfilePic()
         );
         assertEquals("duck@example.com", result.getEmail());
         assertTrue(result.isAdmin());
 
         verify(repository).existsByEmailIgnoreCaseAndProviderNot(
-                "duck@example.com", "github"
+            "duck@example.com", "github"
         );
         verify(repository, never()).save(any(User.class));
     }
@@ -377,36 +417,36 @@ class UserServiceTest {
     @Test
     void findOrCreateUserSeparatesProvidersWithTheSameId() {
         User githubUser = new User(
-                "GitHub Duck",
-                "github",
-                "123",
-                null,
-                null,
-                "github-duck@example.com"
+            "GitHub Duck",
+            "github",
+            "123",
+            null,
+            null,
+            "github-duck@example.com"
         );
 
         when(repository.findByProviderAndAuthSub("github", "123"))
-                .thenReturn(Optional.of(githubUser));
+            .thenReturn(Optional.of(githubUser));
         when(repository.findByProviderAndAuthSub("google", "123"))
-                .thenReturn(Optional.empty());
+            .thenReturn(Optional.empty());
 
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
-                "github-duck@example.com", "github"
+            "github-duck@example.com", "github"
         )).thenReturn(false);
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
-                "google-duck@example.com", "google"
+            "google-duck@example.com", "google"
         )).thenReturn(false);
 
         when(repository.save(any(User.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+            .thenAnswer(invocation -> invocation.getArgument(0));
 
         User githubResult = service.findOrCreateUser(
-                "github", "123", "GitHub Duck", null,
-                "github-duck@example.com"
+            "github", "123", "GitHub Duck", null,
+            "github-duck@example.com"
         );
         User googleResult = service.findOrCreateUser(
-                "google", "123", "Google Duck", null,
-                "google-duck@example.com"
+            "google", "123", "Google Duck", null,
+            "google-duck@example.com"
         );
 
         assertSame(githubUser, githubResult);
@@ -428,15 +468,15 @@ class UserServiceTest {
     @Test
     void findOrCreateUserRejectsGoogleWhenEmailBelongsToGithub() {
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
-                "duck@example.com", "google"
+            "duck@example.com", "google"
         )).thenReturn(true);
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.findOrCreateUser(
-                        "google", "456", "Google Duck", null,
-                        "duck@example.com"
-                )
+            ResponseStatusException.class,
+            () -> service.findOrCreateUser(
+                "google", "456", "Google Duck", null,
+                "duck@example.com"
+            )
         );
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
@@ -449,15 +489,15 @@ class UserServiceTest {
     @Test
     void findOrCreateUserRejectsGithubWhenEmailBelongsToGoogle() {
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
-                "duck@example.com", "github"
+            "duck@example.com", "github"
         )).thenReturn(true);
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.findOrCreateUser(
-                        "github", "123", "GitHub Duck", null,
-                        "duck@example.com"
-                )
+            ResponseStatusException.class,
+            () -> service.findOrCreateUser(
+                "github", "123", "GitHub Duck", null,
+                "duck@example.com"
+            )
         );
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
@@ -470,26 +510,26 @@ class UserServiceTest {
     @Test
     void findOrCreateUserRejectsConflictEvenForExistingAccount() {
         User existingUser = new User(
-                "Google Duck",
-                "google",
-                "456",
-                null,
-                null,
-                "duck@example.com"
+            "Google Duck",
+            "google",
+            "456",
+            null,
+            null,
+            "duck@example.com"
         );
 
         when(repository.findByProviderAndAuthSub("google", "456"))
-                .thenReturn(Optional.of(existingUser));
+            .thenReturn(Optional.of(existingUser));
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
-                "duck@example.com", "google"
+            "duck@example.com", "google"
         )).thenReturn(true);
 
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.findOrCreateUser(
-                        "google", "456", "Google Duck", null,
-                        "duck@example.com"
-                )
+            ResponseStatusException.class,
+            () -> service.findOrCreateUser(
+                "google", "456", "Google Duck", null,
+                "duck@example.com"
+            )
         );
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
@@ -502,18 +542,18 @@ class UserServiceTest {
     @Test
     void findOrCreateUserTrimsEmailBeforeCheckingAndSaving() {
         when(repository.findByProviderAndAuthSub("google", "456"))
-                .thenReturn(Optional.empty());
+            .thenReturn(Optional.empty());
         when(repository.save(any(User.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+            .thenAnswer(invocation -> invocation.getArgument(0));
 
         User result = service.findOrCreateUser(
-                "google", "456", "Duck Friend", null,
-                "  duck@example.com  "
+            "google", "456", "Duck Friend", null,
+            "  duck@example.com  "
         );
 
         assertEquals("duck@example.com", result.getEmail());
         verify(repository).existsByEmailIgnoreCaseAndProviderNot(
-                "duck@example.com", "google"
+            "duck@example.com", "google"
         );
         verify(repository).save(result);
     }
@@ -524,10 +564,10 @@ class UserServiceTest {
     @Test
     void findOrCreateUserRejectsMissingEmail() {
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.findOrCreateUser(
-                        "google", "456", "Duck Friend", null, null
-                )
+            ResponseStatusException.class,
+            () -> service.findOrCreateUser(
+                "google", "456", "Duck Friend", null, null
+            )
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
@@ -537,10 +577,10 @@ class UserServiceTest {
     @Test
     void findOrCreateUserRejectsBlankEmail() {
         ResponseStatusException error = assertThrows(
-                ResponseStatusException.class,
-                () -> service.findOrCreateUser(
-                        "google", "456", "Duck Friend", null, "   "
-                )
+            ResponseStatusException.class,
+            () -> service.findOrCreateUser(
+                "google", "456", "Duck Friend", null, "   "
+            )
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
@@ -557,7 +597,7 @@ class UserServiceTest {
         when(user.isAdmin()).thenReturn(admin);
 
         when(repository.findByProviderAndAuthSub("github", "123"))
-                .thenReturn(Optional.of(user));
+            .thenReturn(Optional.of(user));
 
         return user;
     }
@@ -568,19 +608,19 @@ class UserServiceTest {
      */
     private OAuth2AuthenticationToken signedInAuthentication() {
         var authorities = List.of(
-                new SimpleGrantedAuthority("OAUTH2_USER")
+            new SimpleGrantedAuthority("OAUTH2_USER")
         );
 
         var principal = new DefaultOAuth2User(
-                authorities,
-                Map.of("id", "123"),
-                "id"
+            authorities,
+            Map.of("id", "123"),
+            "id"
         );
 
         return new OAuth2AuthenticationToken(
-                principal,
-                authorities,
-                "github"
+            principal,
+            authorities,
+            "github"
         );
     }
 }
