@@ -2,6 +2,7 @@ package org.example.backend;
 
 import java.util.List;
 import java.util.Map;
+import org.example.backend.auth.JwtTokenService;
 import org.example.backend.users.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,8 +35,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Configuration
 public class SecurityConfig {
 
-  private static final String RATINGS_PATH = "/api/v1/ratings";
-  private static final String RATINGS_SUBPATHS = "/api/v1/ratings/**";
   private static final int MAX_USERNAME_LENGTH = 100;
   private static final String GOOGLE_PROVIDER = "google";
   private static final String GITHUB_PROVIDER = "github";
@@ -72,19 +71,10 @@ public class SecurityConfig {
             auth ->
                 auth
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                    .requestMatchers("/api/v1/ratings/me/**").authenticated()
-                    .requestMatchers("/api/me").authenticated()
-                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.POST, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.PUT, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.DELETE, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/ducks/**").permitAll()
-                    .anyRequest().authenticated())
+                    .requestMatchers(HttpMethod.GET, "/api/v1/ratings/rank/**").permitAll()
+                    .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                    .requestMatchers("/test/token").permitAll()
+                    .anyRequest().authenticated()) // Make all requests not defined above authenticated
 
         .logout(logout -> logout
             .logoutRequestMatcher(request ->
