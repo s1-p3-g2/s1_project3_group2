@@ -1,4 +1,4 @@
-package org.example.backend;
+package org.example.backend.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
