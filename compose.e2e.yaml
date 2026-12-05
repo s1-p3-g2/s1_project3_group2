@@ -1,0 +1,13 @@
+# Run with a separate project name so the E2E database volume is isolated:
+#   docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml up --build
+services:
+  db:
+    volumes:
+      - ./docs/db/e2e-data.sql:/docker-entrypoint-initdb.d/03-e2e-data.sql:ro
+
+  api:
+    environment:
+      SPRING_PROFILES_ACTIVE: e2e
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set for E2E}
+    ports:
+      - "127.0.0.1:8080:8080"

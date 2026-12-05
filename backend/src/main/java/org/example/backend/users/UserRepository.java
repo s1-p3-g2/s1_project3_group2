@@ -31,4 +31,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
    * @return true if another provider has an account with this email
    */
   boolean existsByEmailIgnoreCaseAndProviderNot(String email, String provider);
+
+  /**
+   * Looks up a user by email.
+   *
+   * @param email The user's email
+   * @return the matching user, or an empty Optional if none exists
+   */
+  Optional<User> findByEmail(String email);
 }
