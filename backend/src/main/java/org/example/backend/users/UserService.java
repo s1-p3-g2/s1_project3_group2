@@ -3,7 +3,6 @@ package org.example.backend.users;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>Description: God(me, the author) hates me(the users) and everything I stand for(api
  * routes involving them) also this decides what happens with the data from the User Repo.
  * 12/3 - adds protections for promote because demoting requires an email but promotion doesn't. thats a problem.
+ *12/4 - missing auth or unsuppoorted auth returns 401, jwt sub has userID, Spring signs
  *
  * @author Victoria Ha
  * @version 0.1.4
@@ -172,49 +172,36 @@ public class UserService {
   }
 
   /**
-   * Looks up the database user associated with a JWT or OAuth session.
+   * Looks up the database user identified by the application's JWT.
    *
    * @param authentication the current request's authentication
    * @return the matching database user
-   * @throws ResponseStatusException if authentication is invalid or the database user is missing
+   * @throws ResponseStatusException if authentication is invalid or the user is missing
    */
   @Transactional(readOnly = true)
   public User requireUser(Authentication authentication) {
-    if (authentication == null || !authentication.isAuthenticated()) {
-      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign-in is required");
+    if (!(authentication instanceof JwtAuthenticationToken jwt)
+        || !jwt.isAuthenticated()) {
+      throw new ResponseStatusException(
+          HttpStatus.UNAUTHORIZED, "Sign-in is required");
     }
 
-    if (authentication instanceof JwtAuthenticationToken jwt) {
-      String subject = jwt.getToken().getSubject();
-      long userId;
-      try {
-        userId = Long.parseLong(subject);
-      } catch (NumberFormatException exception) {
-        throw new ResponseStatusException(
-            HttpStatus.UNAUTHORIZED, "Invalid user ID in access token");
-      }
+    String subject = jwt.getToken().getSubject();
+    long userId;
 
-      if (userId <= 0) {
-        throw new ResponseStatusException(
-            HttpStatus.UNAUTHORIZED, "Invalid user ID in access token");
-      }
-
-      return findUser(userId);
+    try {
+      userId = Long.parseLong(subject);
+    } catch (NumberFormatException exception) {
+      throw new ResponseStatusException(
+          HttpStatus.UNAUTHORIZED, "Invalid user ID in access token");
     }
 
-    if (authentication instanceof OAuth2AuthenticationToken oauth) {
-      String provider = oauth.getAuthorizedClientRegistrationId();
-      String providerUserId = oauth.getName();
-
-      return userRepository
-          .findByProviderAndAuthSub(provider, providerUserId)
-          .orElseThrow(
-              () ->
-                  new ResponseStatusException(
-                      HttpStatus.FORBIDDEN, "No app user exists for this session."));
+    if (userId <= 0) {
+      throw new ResponseStatusException(
+          HttpStatus.UNAUTHORIZED, "Invalid user ID in access token");
     }
 
-    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign-in is required");
+    return findUser(userId);
   }
 
   /**
