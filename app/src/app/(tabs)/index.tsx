@@ -39,11 +39,16 @@ export default function HomeScreen() {
               return;
             }
 
-            if (response.status === 401) {
-              setAccessToken(null);
-              router.replace('/login');
-              return;
-            }
+              if (response.status === 401) {
+                  await setAccessToken(null);
+
+                  if (controller.signal.aborted || getAccessToken() !== null) {
+                      return;
+                  }
+
+                  router.replace('/login');
+                  return;
+              }
 
             setStatus(response.ok ? 'ready' : 'error');
           } catch {
