@@ -56,6 +56,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     runtimeOnly("com.h2database:h2")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
 
     spotbugs("com.github.spotbugs:spotbugs:4.9.3")
     spotbugsPlugins("com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0")
