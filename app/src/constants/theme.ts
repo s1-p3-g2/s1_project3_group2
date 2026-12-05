@@ -1,6 +1,7 @@
 /**
  * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/),
+ * [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
  */
 
 import '@/global.css';
@@ -19,6 +20,7 @@ export const Colors = {
     accent: '#FFD54F',
     githubBackground: '#24292F',
     githubText: '#FFFFFF',
+    googleText: '#17324D',
   },
   dark: {
     text: '#EAF6FF',
@@ -31,6 +33,7 @@ export const Colors = {
     accent: '#FFD54F',
     githubBackground: '#24292F',
     githubText: '#FFFFFF',
+    googleText: '#EAF6FF',
   },
 } as const;
 

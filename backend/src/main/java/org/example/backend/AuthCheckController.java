@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
  * changed upon implementing the 409 rejection
  *
  * @author Victoria Ha
- * @version 0.1.2
- * @since 11/27/2026
+ * @version 0.1.3
+ * @since 12/3/2026
  */
 @RestController
 public class AuthCheckController {
@@ -54,6 +54,8 @@ public class AuthCheckController {
     var user = userService.requireUser(authentication);
 
     return Map.of(
+        "userId", user.getUserId(),
+        "username", user.getUsername(),
         "authenticated", true,
         "provider", user.getProvider(),
         "providerUserId", user.getAuthSub(),

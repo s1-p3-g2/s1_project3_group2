@@ -1,13 +1,19 @@
 package org.example.backend;
 
 import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.util.Optional;
 import org.example.backend.users.User;
 import org.example.backend.users.UserRepository;
@@ -17,17 +23,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
-
-import org.springframework.mock.web.MockHttpSession;
 
 /**
  * Tests bearer authentication on the current-user endpoint.
@@ -74,6 +74,8 @@ class SecurityConfigTest {
   @Test
   void validBearerTokenReturnsStoredUserWithoutSessionCookie() throws Exception {
     User storedUser = mock(User.class);
+    when(storedUser.getUserId()).thenReturn(42L);
+    when(storedUser.getUsername()).thenReturn("Duck42");
     when(storedUser.getProvider()).thenReturn("github");
     when(storedUser.getAuthSub()).thenReturn("github-987");
     when(storedUser.getEmail()).thenReturn("duck42@example.test");
@@ -86,6 +88,8 @@ class SecurityConfigTest {
             .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.authenticated").value(true))
+        .andExpect(jsonPath("$.userId").value(42))
+        .andExpect(jsonPath("$.username").value("Duck42"))
         .andExpect(jsonPath("$.provider").value("github"))
         .andExpect(jsonPath("$.providerUserId").value("github-987"))
         .andExpect(jsonPath("$.email").value("duck42@example.test"))
@@ -93,6 +97,7 @@ class SecurityConfigTest {
 
     verify(userRepository).findById(42L);
   }
+
   @Test
   void logoutFromExpoInvalidatesSessionAndClearsSessionCookie() throws Exception {
     var session = new MockHttpSession();

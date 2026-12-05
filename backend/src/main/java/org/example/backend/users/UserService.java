@@ -14,10 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
  *
  * <p>Description: God(me, the author) hates me(the users) and everything I stand for(api
  * routes involving them) also this decides what happens with the data from the User Repo.
+ * 12/3 - adds protections for promote because demoting requires an email but promotion doesn't. thats a problem.
  *
  * @author Victoria Ha
- * @version 0.1.3
- * @since 12/2/2026
+ * @version 0.1.4
+ * @since 12/3/2026
  */
 @Service
 public class UserService {
@@ -128,6 +129,7 @@ public class UserService {
    * @param targetUserId the database ID of the user to update
    * @param admin whether the target should have administrator access
    * @throws ResponseStatusException if the caller is not authorized or the target does not exist
+   *                                 or has no stored email address
    */
   @Transactional
   public void changeAdminStatus(
@@ -135,6 +137,12 @@ public class UserService {
     requireAdmin(authentication);
 
     User targetUser = findUser(targetUserId);
+    String email = targetUser.getEmail();
+    if (email == null || email.isBlank()) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "The target user needs an email before their role can change");
+    }
+
     targetUser.setAdmin(admin);
     userRepository.save(targetUser);
   }

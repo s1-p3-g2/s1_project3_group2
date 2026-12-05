@@ -8,7 +8,7 @@ import {
 } from '../src/services/ratings-api';
 import {setAccessToken} from '../src/services/auth';
 
-type FetchMock = jest.MockedFunction<typeof fetch>;
+type FetchMock = jest.SpiedFunction<typeof fetch>;
 
 function response(body: unknown, status = 200) {
   return {
@@ -22,15 +22,16 @@ describe('ratings API client', () => {
   let fetchMock: FetchMock;
 
   beforeEach(() => {
-    fetchMock = jest.fn();
-    globalThis.fetch = fetchMock;
+    fetchMock = jest
+        .spyOn(globalThis, 'fetch')
+        .mockRejectedValue(new Error('Unexpected fetch request'));
     setAccessToken('test-token');
   });
 
   afterEach(() => {
     setAccessToken(null);
+    fetchMock.mockRestore();
   });
-
   test('sends the bearer token and unwraps a paginated admin response', async () => {
     fetchMock.mockResolvedValue(response({
       content: [{userId: 4, duckId: 9, isPositive: true}],

@@ -1,7 +1,9 @@
 package org.example.backend.users;
 
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,9 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Handles requests to change a user's administrator status.
- *
- * <p>Description: USer Controller with Patch/api/users/user_id/admin
+ * Provides administrator routes for listing users and changing their admin status.
  *
  * @author Victoria Ha
  * @version 0.1.2
@@ -28,10 +28,21 @@ public class UserController {
   /**
    * Creates the controller with the user management service.
    *
-   * @param userService the service that enforces permissions and updates users
+   * @param userService the service that enforces permissions and manages users
    */
   public UserController(UserService userService) {
     this.userService = userService;
+  }
+
+  /**
+   * Lists users after checking the caller's administrator permissions.
+   *
+   * @param authentication the current request's authentication
+   * @return the stored user profiles
+   */
+  @GetMapping
+  public List<UserService.UserResponse> getUsers(Authentication authentication) {
+    return userService.getUsers(authentication);
   }
 
   /**
@@ -46,8 +57,8 @@ public class UserController {
    * Changes the target user's administrator status after checking permissions.
    *
    * @param authentication the current request's authentication
-   * @param userId         the database ID of the target user
-   * @param request        the requested administrator status
+   * @param userId the database ID of the target user
+   * @param request the requested administrator status
    */
   @PatchMapping("/{userId}/admin")
   @ResponseStatus(HttpStatus.NO_CONTENT)

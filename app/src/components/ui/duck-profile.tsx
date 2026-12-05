@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
+import {Colors} from "@/constants/theme";
 
 type DuckProfileProps = {
   name: string;
@@ -35,3 +36,23 @@ export function DuckProfile({
     </View>
   );
 }
+const styles = StyleSheet.create({
+    card: {
+        backgroundColor: Colors.light.backgroundElement,
+        borderColor: Colors.light.border,
+        borderWidth: 1,
+        borderRadius: 16,
+        padding: 12,
+        gap: 8,
+    },
+    image: {
+        width: '100%',
+        height: 180,
+        borderRadius: 12,
+    },
+    name: {
+        color: Colors.light.text,
+        fontSize: 18,
+        fontWeight: '700',
+    },
+});
