@@ -9,6 +9,57 @@ on:
       - main
 
 jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Create CI environment file
+        run: cp .env.example .env
+
+      - name: Generate ephemeral E2E JWT secret
+        run: echo "JWT_SECRET=$(openssl rand -base64 32 | tr -d '\n')" >> "$GITHUB_ENV"
+
+      - name: Start E2E services
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml up -d --build
+
+      - name: Wait for API
+        run: curl --fail --retry 30 --retry-delay 2 http://localhost:8080/actuator/health
+
+      - name: Install frontend dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Install Playwright browser
+        working-directory: app
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        working-directory: app
+        run: npm run test-playwright
+
+      - name: Upload Playwright artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: |
+            app/playwright-report
+            app/test-results
+
+      - name: Stop E2E services
+        if: always()
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml down -v
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
