@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Optional;
+import org.example.backend.auth.AuthCheckController;
+import org.example.backend.auth.JwtTokenService;
 import org.example.backend.users.User;
 import org.example.backend.users.UserRepository;
 import org.example.backend.users.UserService;
