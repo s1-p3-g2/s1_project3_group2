@@ -18,6 +18,15 @@ From the repository root, create the ignored environment file:
 ```powershell
 Copy-Item .env.example .env
 ```
+Create a separate `app/.env` for frontend configuration:
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://localhost:8080
+EXPO_PUBLIC_GITHUB_CLIENT_ID=your-github-client-id
+EXPO_PUBLIC_GOOGLE_CLIENT_ID=your-google-web-client-id
+```
+
+Use the same client IDs as the backend. Client IDs are public; client secrets, JWT signing keys, and database credentials must stay in backend configuration. Keep both `.env` files uncommitted. Restart Expo after changing `app/.env`.
 
 Note if you have problems with npm do not run npm audit fix --force
 it will cause the entire library to be unusable.
@@ -55,20 +64,31 @@ npm run web
 
 Open the URL printed by Expo, normally [http://localhost:8081](http://localhost:8081). Routes include `/ratings`, `/leaderboard`, and `/login`.
 
-For a physical device, use the computer's LAN IP instead of `localhost` in `app/src/services/ratings-api.ts`, and make sure the device and computer are on the same network. The backend CORS and OAuth redirect settings currently target Expo web at `http://localhost:8081`, so a non-localhost deployment needs matching application configuration changes.
+OAuth currently supports Expo web. Native SecureStore token storage is implemented, but Android provider sign-in and development-build configuration remain unfinished. The backend CORS and default OAuth callback settings target `http://localhost:8081`; deployment requires matching origins and registered callbacks.
 
 ## Test OAuth sign-in
 
-OAuth is optional for inspecting the local stack. To enable it:
+To enable real provider sign-in:
 
-1. Create a development OAuth application with Google and/or GitHub.
-2. Put the client ID and secret in `.env`.
-3. Configure the provider callback URL to the callback endpoint used by Spring Security, typically `http://localhost:8080/login/oauth2/code/google` or `http://localhost:8080/login/oauth2/code/github`.
-4. Restart the API with `docker compose up --build`.
-5. Open `/login` in the Expo web client and select the configured provider.
+1. Use the existing Google Web application client and GitHub OAuth application.
+2. Put their client IDs and secrets in the root `.env`, supplied to the backend.
+3. Put only the matching public client IDs in `app/.env`.
+4. Register `http://localhost:8081/auth` as the callback URL in both provider consoles.
+5. Restart the backend and Expo after configuration changes.
+6. Confirm the backend is running on port `8080`, then open `http://localhost:8081/login`.
+7. Select a provider, complete authorization in the popup, and confirm the app signs you in.
 
-The placeholder values from `.env.example` will not authenticate. Never paste real credentials into the README, runbook, or a commit.
+Expo generates the PKCE challenge and handles the provider callback. It sends the authorization code, original verifier, and redirect URI to `POST /auth/github` or `POST /auth/google`. The API verifies the provider identity and email, finds or creates the user, and returns its own short-lived JWT. Protected requests use `Authorization: Bearer <app JWT>`.
 
+The old `/oauth2/authorization/{provider}`, `/login/oauth2/code/{provider}`, and `/api/auth/token` flow is no longer used.
+
+GitHub requires a verified primary email; Google requires a verified email. An email already registered through the other provider returns `409 Conflict`, and the login screen names the provider to use. Use different verified emails to test successful login with both providers.
+
+Sign out through Settings. This removes the app token from client storage; it does not sign out of the provider or revoke a copied JWT before expiration.
+
+If the login buttons are disabled, check the names and location of `app/.env` and restart Expo. If login reports “Failed to fetch,” inspect the browser Network panel and confirm the backend is running.
+
+Placeholder credentials will not authenticate. Never commit client secrets, JWT signing keys, or database credentials.
 ## Stop, reset, and rebuild
 
 Stop containers while keeping the database volume:
