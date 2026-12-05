@@ -50,7 +50,7 @@ public class UserService {
 
   /**
    * Returns the existing app user, or creates one on their first login.
-   * Identity and profile values must come from the authenticated OAuth session.
+   *  * Identity and profile values must come from a verified provider identity.
    * Existing profiles and administrator permissions are preserved.
    * Rejects emails already associated with a different OAuth provider.
    *
