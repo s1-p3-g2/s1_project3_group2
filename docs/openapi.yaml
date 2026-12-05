@@ -9,6 +9,15 @@ info:
   version: 1.0.0
   description: |
     Users create, view, and rate rubber ducks.
+
+    Expo initiates provider authorization with PKCE and handles the /auth
+    callback on the frontend. The API exchanges the code at POST /auth/github
+    or POST /auth/google and returns its own short-lived JWT. Subsequent
+    protected requests use Authorization: Bearer <app JWT>, without a session.
+
+    Logout removes the app token from client storage. There is no backend
+    logout endpoint; a copied JWT remains valid until it expires. Google
+    exchange currently supports web authorization codes, not native ID tokens.
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -23,7 +32,6 @@ servers:
     description: Production (replace in Sprint 3)
 
 # Every endpoint requires a Bearer token unless it overrides this with `security: []`.
-# Operations can also override the default by declaring OAuth session authentication.
 security:
   - bearerAuth: []
 
@@ -66,118 +74,75 @@ paths:
   #        '404':
   #          $ref: '#/components/responses/NotFound'
 
-  /oauth2/authorization/{provider}:
-    get:
-      tags: [Unregistered]
-      operationId: startOAuthSignIn
-      summary: Start GitHub or Google sign-in
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/OAuthProvider'
-      responses:
-        '302':
-          description: Redirect to the provider's authorization page.
-          headers:
-            Location:
-              schema: { type: string, format: uri }
-        '400':
-          description: The provider is unsupported or the authorization request is invalid.
-
-  /login/oauth2/code/{provider}:
-    get:
-      tags: [Unregistered]
-      operationId: finishOAuthSignIn
-      summary: Complete the provider's browser callback
-      description: A successful callback saves an app access token in the OAuth session and redirects to the web login screen.
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/OAuthProvider'
-        - name: state
-          in: query
-          schema: { type: string }
-        - name: code
-          in: query
-          description: Authorization code supplied by the provider on success.
-          schema: { type: string }
-        - name: error
-          in: query
-          description: Provider error supplied instead of an authorization code.
-          schema: { type: string }
-      responses:
-        '302':
-          description: Redirect to the web login screen after successful sign-in, or to the login error page after provider authentication fails.
-          headers:
-            Location:
-              schema: { type: string }
-        '400': { description: App sign-in requires an email address. }
-        '401': { description: GitHub authorization is unavailable. }
-        '403': { description: A verified provider email is required. }
-        '409':
-          description: The email belongs to an app account associated with another provider.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthMessage'
-        '502': { description: GitHub email verification is unavailable. }
-        '500': { description: App sign-in failed unexpectedly. }
-
-  /api/auth/token:
+  /auth/github:
     post:
-      tags: [User]
-      operationId: collectAccessToken
-      summary: Collect the app access token after OAuth sign-in
-      description: Call this from Expo Web with the OAuth session cookie. The pending token can be collected once.
-      security:
-        - oauthSession: []
-      parameters:
-        - $ref: '#/components/parameters/ExpoOrigin'
+      tags: [Unregistered]
+      operationId: exchangeGithubCode
+      summary: Exchange a GitHub authorization code for an app JWT
+      description: |
+        Expo starts GitHub authorization using S256 PKCE and the read:user
+        and user:email scopes. After validating the callback state, Expo sends
+        the code, original verifier, and exact redirect URI here.
+        The redirect URI must match the backend allowlist and provider setup.
+        The backend exchanges the code using its server-only client secret,
+        retrieves the GitHub identity, and requires a verified primary email.
+        It finds or creates the application user and issues an app JWT.
+        An email already registered through Google is rejected with 409.
+        No provider access token or session cookie is returned.
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/OAuthCodeExchange'
       responses:
         '200':
-          description: The app-issued bearer token.
-          headers:
-            Cache-Control:
-              schema: { type: string, example: no-store }
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AppAccessToken'
+          $ref: '#/components/responses/OAuthTokenIssued'
+        '400':
+          $ref: '#/components/responses/OAuthBadRequest'
         '401':
-          description: The request has no authenticated OAuth session.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthMessage'
+          $ref: '#/components/responses/OAuthUnauthorized'
         '403':
-          description: The request does not come from the allowed Expo Web origin.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthMessage'
+          $ref: '#/components/responses/OAuthForbidden'
         '409':
-          description: No access token is pending in the session.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthMessage'
+          $ref: '#/components/responses/OAuthConflict'
+        '502':
+          $ref: '#/components/responses/OAuthBadGateway'
+        '500':
+          $ref: '#/components/responses/OAuthInternalError'
 
-  /api/auth/logout:
+  /auth/google:
     post:
-      tags: [User]
-      operationId: endOAuthSession
-      summary: Sign out of the web session
-      description: Expo Web sends its session cookie when present. The server invalidates the session and clears JSESSIONID.
-      security:
-        - oauthSession: []
-        - {}
-      parameters:
-        - $ref: '#/components/parameters/ExpoOrigin'
+      tags: [Unregistered]
+      operationId: exchangeGoogleCode
+      summary: Exchange a Google web authorization code for an app JWT
+      description: |
+        Expo starts Google web authorization using S256 PKCE and the openid,
+        profile, and email scopes. After validating the callback state, Expo
+        sends the code, original verifier, and exact redirect URI here.
+        The redirect URI must match the backend allowlist and provider setup.
+        The backend exchanges the code using its server-only web client secret.
+        It verifies the Google ID-token signature, issuer, audience, expiration,
+        authorized party when applicable, subject, and verified email.
+        It finds or creates the application user and issues an app JWT.
+        An email already registered through GitHub is rejected with 409.
+        This operation currently accepts web authorization codes only.
+        Native Google ID-token login is not implemented by this contract.
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/OAuthCodeExchange'
       responses:
-        '204':
-          description: Signed out.
-          headers:
-            Set-Cookie:
-              schema: { type: string }
-        '403': { description: The request origin is forbidden. }
+        '200':
+          $ref: '#/components/responses/OAuthTokenIssued'
+        '400':
+          $ref: '#/components/responses/OAuthBadRequest'
+        '401':
+          $ref: '#/components/responses/OAuthUnauthorized'
+        '403':
+          $ref: '#/components/responses/OAuthForbidden'
+        '409':
+          $ref: '#/components/responses/OAuthConflict'
+        '502':
+          $ref: '#/components/responses/OAuthBadGateway'
+        '500':
+          $ref: '#/components/responses/OAuthInternalError'
 
   /api/me:
     get:
@@ -186,7 +151,6 @@ paths:
       summary: Get the current user's profile and admin flag
       security:
         - bearerAuth: []
-        - oauthSession: []
       responses:
         '200':
           description: The signed-in account, with the admin flag read from the database.
@@ -195,7 +159,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/CurrentUser'
         '401': { description: The caller is unauthenticated or the bearer token is invalid. }
-        '403': { description: The OAuth session has no corresponding user record. }
         '404': { description: The user identified by the bearer token no longer exists. }
 
   /api/users:
@@ -205,7 +168,6 @@ paths:
       summary: List stored user profiles
       security:
         - bearerAuth: []
-        - oauthSession: []
       responses:
         '200':
           description: The user list. The frontend can omit its own user by ID.
@@ -226,7 +188,6 @@ paths:
       summary: Promote or demote a user
       security:
         - bearerAuth: []
-        - oauthSession: []
       parameters:
         - $ref: '#/components/parameters/UserId'
       requestBody:
@@ -681,25 +642,9 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Rate My Duck JWT issued by POST /api/auth/token after OAuth sign-in.
-    oauthSession:
-      type: apiKey
-      in: cookie
-      name: JSESSIONID
-      description: Browser session created during GitHub or Google OAuth sign-in.
+      description: Short-lived Rate My Duck JWT issued by POST /auth/github or POST /auth/google. The subject is the database user ID; admin status is checked in the database.
 
   parameters:
-    OAuthProvider:
-      name: provider
-      in: path
-      required: true
-      schema: { type: string, enum: [github, google] }
-    ExpoOrigin:
-      name: Origin
-      in: header
-      required: true
-      description: The origin allowed by the current local Expo Web configuration.
-      schema: { type: string, enum: ['http://localhost:8081'] }
     ExampleId: # TODO: Delete before releasing
       name: exampleId
       in: path
@@ -752,12 +697,62 @@ components:
         maximum: 100
         default: 20
 
+  requestBodies:
+    OAuthCodeExchange:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OAuthCodeRequest'
+          example:
+            code: provider-authorization-code
+            codeVerifier: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+            redirectUri: http://localhost:8081/auth
+
   schemas:
-    AuthMessage:
+    OAuthCodeRequest:
       type: object
-      required: [message]
+      required: [code, codeVerifier, redirectUri]
       properties:
-        message: { type: string }
+        code:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          writeOnly: true
+          description: Nonblank, short-lived provider authorization code.
+        codeVerifier:
+          type: string
+          minLength: 43
+          maxLength: 128
+          pattern: '^[A-Za-z0-9._~-]{43,128}$'
+          writeOnly: true
+          description: Original client-generated PKCE verifier used for the S256 challenge.
+        redirectUri:
+          type: string
+          format: uri
+          description: Exact URI used for authorization; must be in the provider-specific backend allowlist.
+          example: http://localhost:8081/auth
+    OAuthError:
+      type: object
+      description: |
+        Default Spring Boot JSON error response for the current exchange
+        implementation. Additional fields may appear. Do not rely on a message
+        field; detailed exception reasons are not guaranteed to be exposed.
+        This schema does not claim RFC 9457 Problem Details support.
+      required: [status, error]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          example: 409
+        error:
+          type: string
+          example: Conflict
+        path:
+          type: string
+          example: /auth/github
     AppAccessToken:
       type: object
       required: [access_token, token_type]
@@ -819,7 +814,7 @@ components:
           type: integer
           example: 3
 
-    ExamplePage:  # TODO: Delete before releasing
+    ExamplePage: # TODO: Delete before releasing
       type: object
       required: [ content, page ]
       properties:
@@ -830,7 +825,7 @@ components:
         page:
           $ref: '#/components/schemas/PageMeta'
 
-    ExamplePatch:  # TODO: Delete before releasing
+    ExamplePatch: # TODO: Delete before releasing
       type: object
       minProperties: 1
       properties:
@@ -842,7 +837,7 @@ components:
 
     ExamplePost: # TODO: Delete before releasing
       type: object
-      required: [ Attribute1, Attribute2, Attribute3]
+      required: [ Attribute1, Attribute2, Attribute3 ]
       properties:
         Attribute1:
           type: string
@@ -928,7 +923,7 @@ components:
 
     Ratings:
       type: object
-      required: [ userId, duckId, isPositive]
+      required: [ userId, duckId, isPositive ]
       properties:
         userId:
           type: integer
@@ -1064,6 +1059,54 @@ components:
           example: /api/v1/workouts/42
 
   responses:
+    OAuthTokenIssued:
+      description: Application JWT. Use GET /api/me with this token to retrieve the stored profile.
+      headers:
+        Cache-Control:
+          description: Authentication responses must not be cached.
+          schema:
+            type: string
+            enum: [no-store]
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AppAccessToken'
+    OAuthBadRequest:
+      description: Malformed JSON, missing or blank fields, invalid PKCE verifier format, or a redirect URI outside the backend allowlist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OAuthError'
+    OAuthUnauthorized:
+      description: Provider rejected authorization or the code/verifier exchange, or Google identity-token validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OAuthError'
+    OAuthForbidden:
+      description: A verified provider email is required. GitHub requires a verified primary email.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OAuthError'
+    OAuthConflict:
+      description: The verified email is already registered through the other provider. The client should direct the user to that provider; no new user or app JWT is created.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OAuthError'
+    OAuthBadGateway:
+      description: Provider communication failed, a provider returned an unexpected HTTP error, or required token/profile data was missing.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OAuthError'
+    OAuthInternalError:
+      description: Unexpected failure while completing app sign-in, such as a database error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OAuthError'
     BadRequest:
       description: Validation failed or malformed JSON
       content:
