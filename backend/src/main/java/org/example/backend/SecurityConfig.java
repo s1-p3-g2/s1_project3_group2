@@ -56,7 +56,7 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers("/api/v1/ratings/me/**")
                     .authenticated()
-                    .requestMatchers("api/v1/rank/{duckId}")
+                    .requestMatchers("/api/v1/rank/{duckId}")
                     .permitAll()
                     .requestMatchers("/api/me")
                     .authenticated()
