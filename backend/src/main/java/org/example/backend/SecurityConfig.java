@@ -22,9 +22,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 public class SecurityConfig {
 
-  private static final String RATINGS_PATH = "/api/v1/ratings";
-  private static final String RATINGS_SUBPATHS = "/api/v1/ratings/**";
-
   /**
    * Builds the stateless security filter chain.
    *
@@ -61,14 +58,6 @@ public class SecurityConfig {
                     .authenticated()
                     .requestMatchers("/api/me")
                     .authenticated()
-                    .requestMatchers(HttpMethod.GET, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.POST, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.PUT, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.DELETE, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/ducks/**")
                     .permitAll()
                     .anyRequest()
