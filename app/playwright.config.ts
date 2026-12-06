@@ -9,16 +9,16 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'html',
 
   use: {
-    baseURL: 'http://127.0.0.1:8081',
+    baseURL: 'http://localhost:8081',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
 
   webServer: {
-    command: 'npm run web -- --port 8081',
-    url: 'http://127.0.0.1:8081',
-    reuseExistingServer: !process.env.CI,
+    command: 'npm run e2e:web',
+    url: 'http://localhost:8081',
+    reuseExistingServer: true,
     timeout: 120_000,
   },
 
@@ -29,8 +29,27 @@ export default defineConfig({
     },
     {
       name: 'chromium',
+      testMatch: /.*slice.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/user.json',
+      },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'firefox',
+      testMatch: /.*slice.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Firefox'],
+        storageState: 'playwright/.auth/user.json',
+      },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'webkit',
+      testMatch: /.*slice.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Safari'],
         storageState: 'playwright/.auth/user.json',
       },
       dependencies: ['setup'],

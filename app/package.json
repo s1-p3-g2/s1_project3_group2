@@ -38,6 +38,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "serve": "^14.2.8",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -49,7 +50,8 @@
     "lint": "expo lint",
     "test-jest": "jest",
     "test-playwright": "playwright test",
-    "test-playwright-ui": "playwright test --ui"
+    "test-playwright-ui": "playwright test --ui",
+    "e2e:web": "expo export --platform web && serve -s dist -l 8081"
   },
   "private": true
 }

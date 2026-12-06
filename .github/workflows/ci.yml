@@ -30,10 +30,15 @@ jobs:
         run: echo "JWT_SECRET=$(openssl rand -base64 32 | tr -d '\n')" >> "$GITHUB_ENV"
 
       - name: Start E2E services
-        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml up -d --build
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml up -d --build --wait
+
+      - name: Show E2E service logs if startup failed
+        if: ${{ failure() }}
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml logs --no-color db api
 
       - name: Wait for API
-        run: curl --fail --retry 30 --retry-delay 2 http://localhost:8080/actuator/health
+        run: |
+          curl --fail --retry 30 --retry-all-errors --retry-delay 2 "http://localhost:8080/actuator/health"
 
       - name: Install frontend dependencies
         working-directory: app
@@ -41,11 +46,15 @@ jobs:
 
       - name: Install Playwright browser
         working-directory: app
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Run Playwright tests
         working-directory: app
         run: npm run test-playwright
+
+      - name: Show E2E service logs after test failure
+        if: ${{ failure() }}
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml logs --no-color db api
 
       - name: Upload Playwright artifacts
         if: always()

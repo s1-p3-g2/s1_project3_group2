@@ -3,10 +3,11 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { API_URL } from '@/services/service-constants';
 import { getAccessToken } from '@/services/auth';
 
 const colors = Colors.light;
-const BACKEND_URL = 'http://localhost:8080';
+const BACKEND_URL = API_URL;
 
 type SettingsState =
     | { status: 'loading' }

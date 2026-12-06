@@ -10,9 +10,10 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-nati
 import { router } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { getAccessToken, setAccessToken } from '@/services/auth';
+import { API_URL } from '@/services/service-constants';
 
 const colors = Colors.light;
-const BACKEND_URL = 'http://localhost:8080';
+const BACKEND_URL = API_URL;
 
 let pendingLogin: Promise<string> | null = null;
 

@@ -69,6 +69,36 @@ OAuth is optional for inspecting the local stack. To enable it:
 
 The placeholder values from `.env.example` will not authenticate. Never paste real credentials into the README, runbook, or a commit.
 
+## Run end-to-end tests
+
+For the recommended Playwright workflow, including the seeded E2E user, static Expo web export, test-writing practices, accessibility checks, and failure debugging, see [`e2e-playwright.md`](e2e-playwright.md).
+
+The shortest complete command from the repository root is:
+
+```powershell
+.\gradlew.bat e2e
+```
+
+This command is the local equivalent of the GitHub Actions E2E job. It starts the isolated Compose stack, waits for the database and API health checks, exports the Expo app as a static web site, serves it on port `8081`, and runs the setup project plus Chromium, Firefox, and WebKit. The E2E stack is removed when the command finishes, including after a test failure.
+
+For a shorter rerun when the E2E services are already running, install the app dependencies and browsers once, then run Playwright directly:
+
+```powershell
+cd app
+npm ci
+npx playwright install chromium firefox webkit
+npm run test-playwright
+```
+
+The direct command assumes the isolated E2E services are already running. Start them from the repository root with:
+
+```powershell
+docker compose -p rate-my-duck-e2e `
+  -f compose.yaml -f compose.e2e.yaml up -d --build --wait
+```
+
+For fast iteration, run only one browser project, for example `npx playwright test --project=chromium`. The setup project remains a dependency of the browser projects.
+
 ## Stop, reset, and rebuild
 
 Stop containers while keeping the database volume:
@@ -97,6 +127,8 @@ The initialization SQL runs only when PostgreSQL starts with an empty data direc
 - API exits while connecting to PostgreSQL: inspect `docker compose logs db api`; Compose should wait for the database health check, and a reset may be needed with `docker compose down -v`.
 - Port `5432`, `8080`, or `8081` is busy: stop the conflicting process or change `POSTGRES_PORT` in `.env` (the API and Expo ports are currently fixed in the project configuration).
 - API returns `401` or `403`: most protected routes require OAuth/JWT authentication. The public ranking endpoint is a useful smoke test.
+- Playwright reports a frontend `404`: do not start the E2E server with `expo start --web`. The Playwright configuration must run `npm run e2e:web`, which exports a static site and serves `app/dist`. Remove a stale `app/dist` and retry if necessary.
+- Playwright cannot obtain the E2E token: make sure the isolated E2E API is running, then check `docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml logs api db`. The test-only token endpoint exists only under the `e2e` Spring profile.
 - OAuth fails: confirm provider credentials, callback URLs, the `.env` values, and that the API was restarted after changing them.
 - A physical device cannot reach the API: replace `localhost` with the host machine's LAN IP in the frontend API client and check the firewall.
 - To inspect container output, use `docker compose logs -f api` or `docker compose logs -f db`.
