@@ -5,7 +5,7 @@ The Playwright suite tests the web client as a static Expo web export and the E2
 ## Prerequisites
 
 - Docker Desktop with Compose v2 running
-- Node.js 20 or newer and npm
+- Node.js 22.13.0 or newer and npm
 - Java/Gradle available through the repository wrapper
 
 The first run also downloads the Gradle distribution, npm packages, and the Chromium, Firefox, and WebKit browsers. No Google or GitHub OAuth credentials are needed.

@@ -4,7 +4,7 @@ Rate My Duck is a Spring Boot API and Expo client for submitting, viewing, ratin
 
 ## Quick start
 
-Prerequisites: Docker Desktop with Compose, Node.js 20+, and npm. Java and Gradle are not required for the containerized path.
+Prerequisites: Docker Desktop with Compose, Node.js 22.13.0+, and npm. Java and Gradle are not required for the containerized path.
 
 ```bash
 cp .env.example .env
