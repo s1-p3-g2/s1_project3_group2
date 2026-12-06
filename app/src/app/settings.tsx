@@ -15,6 +15,7 @@ import { getAccessToken, setAccessToken } from '@/services/auth';
 const colors = Colors.light;
 const BACKEND_URL =
     process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
+const MAX_PROFILE_PIC_URL_LENGTH = 500;
 
 type SettingsState =
     | { status: 'loading' }
@@ -22,8 +23,24 @@ type SettingsState =
     | {
     status: 'ready';
     username: string | null;
+    bio: string | null;
     profilePic: string | null;
 };
+
+function isSafeHttpsUrl(value: string): boolean {
+    try {
+        const url = new URL(value);
+
+        return (
+            url.protocol === 'https:' &&
+            Boolean(url.hostname) &&
+            !url.username &&
+            !url.password
+        );
+    } catch {
+        return false;
+    }
+}
 
 async function loadSettings(signal: AbortSignal): Promise<SettingsState> {
     const token = getAccessToken();
@@ -63,6 +80,7 @@ async function loadSettings(signal: AbortSignal): Promise<SettingsState> {
             typeof profile.username === 'string'
                 ? profile.username
                 : null,
+        bio: typeof profile.bio === 'string' ? profile.bio : null,
         profilePic:
             typeof profile.profilePic === 'string'
                 ? profile.profilePic
@@ -75,6 +93,9 @@ export default function SettingsScreen() {
         status: 'loading',
     });
     const [draftUsername, setDraftUsername] = useState('');
+    const [draftBio, setDraftBio] = useState('');
+    const [draftProfilePic, setDraftProfilePic] = useState('');
+    const [photoPreviewError, setPhotoPreviewError] = useState(false);
     const [saveMessage, setSaveMessage] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [signingOut, setSigningOut] = useState(false);
@@ -86,6 +107,7 @@ export default function SettingsScreen() {
 
             setState({ status: 'loading' });
             setSaveMessage(null);
+            setPhotoPreviewError(false);
 
             loadSettings(controller.signal)
                 .then((settings) => {
@@ -97,6 +119,8 @@ export default function SettingsScreen() {
 
                         if (settings.status === 'ready') {
                             setDraftUsername(settings.username ?? '');
+                            setDraftBio(settings.bio ?? '');
+                            setDraftProfilePic(settings.profilePic ?? '');
                         }
                     }
                 })
@@ -116,17 +140,45 @@ export default function SettingsScreen() {
         }, [])
     );
 
-    async function saveDisplayName() {
-        const trimmedUsername = draftUsername.trim();
+    async function saveProfile() {
+        const username = draftUsername.trim();
+        const bio = draftBio.trim();
+        const profilePic = draftProfilePic.trim();
 
-        if (!trimmedUsername) {
+        if (!username) {
             setSaveMessage('Display name cannot be blank.');
             return;
         }
 
-        if (trimmedUsername.length > 100) {
+        if (username.length > 100) {
             setSaveMessage(
                 'Display name cannot exceed 100 characters.'
+            );
+            return;
+        }
+
+        if (bio.length > 250) {
+            setSaveMessage('Bio cannot exceed 250 characters.');
+            return;
+        }
+
+        if (profilePic.length > MAX_PROFILE_PIC_URL_LENGTH) {
+            setSaveMessage(
+                'Profile photo URL cannot exceed 500 characters.'
+            );
+            return;
+        }
+
+        if (profilePic && !isSafeHttpsUrl(profilePic)) {
+            setSaveMessage(
+                'Profile photo URL must be a valid HTTPS URL.'
+            );
+            return;
+        }
+
+        if (profilePic && photoPreviewError) {
+            setSaveMessage(
+                'Invalid image link. Please use a direct image URL.'
             );
             return;
         }
@@ -134,9 +186,7 @@ export default function SettingsScreen() {
         const token = getAccessToken();
 
         if (!token) {
-            setSaveMessage(
-                'Sign in again before saving your display name.'
-            );
+            setSaveMessage('Sign in again before saving your profile.');
             return;
         }
 
@@ -153,40 +203,44 @@ export default function SettingsScreen() {
                 credentials: 'omit',
                 redirect: 'error',
                 body: JSON.stringify({
-                    username: trimmedUsername,
+                    username,
+                    bio: bio || null,
+                    profilePic: profilePic || null,
                 }),
             });
 
             if (response.status === 401) {
                 setSaveMessage(
-                    'Sign in again before saving your display name.'
+                    'Sign in again before saving your profile.'
                 );
                 return;
             }
 
             if (response.status === 400) {
-                setSaveMessage('Please enter a valid display name.');
+                setSaveMessage('Please check your profile information.');
                 return;
             }
 
             if (!response.ok) {
-                setSaveMessage('Could not save your display name.');
+                setSaveMessage('Could not save your profile.');
                 return;
             }
 
-            setDraftUsername(trimmedUsername);
+            setDraftUsername(username);
+            setDraftBio(bio);
+            setDraftProfilePic(profilePic);
+            setPhotoPreviewError(false);
 
-            if (state.status === 'ready') {
-                setState({
-                    status: 'ready',
-                    username: trimmedUsername,
-                    profilePic: state.profilePic,
-                });
-            }
+            setState({
+                status: 'ready',
+                username,
+                bio: bio || null,
+                profilePic: profilePic || null,
+            });
 
-            setSaveMessage('Display name saved.');
+            setSaveMessage('Profile saved.');
         } catch {
-            setSaveMessage('Could not save your display name.');
+            setSaveMessage('Could not save your profile.');
         } finally {
             setSaving(false);
         }
@@ -214,6 +268,9 @@ export default function SettingsScreen() {
     }
 
     const controlsDisabled = signingOut || saving;
+    const previewUrl = draftProfilePic.trim();
+    const canPreviewPhoto =
+        previewUrl.length > 0 && isSafeHttpsUrl(previewUrl);
 
     return (
         <View style={styles.screen}>
@@ -253,33 +310,137 @@ export default function SettingsScreen() {
                 )}
 
                 {state.status === 'ready' && (
-                    <View style={styles.profileRow}>
-                        <View style={styles.photoColumn}>
-                            {state.profilePic ? (
-                                <Image
-                                    accessibilityLabel="Profile photo"
-                                    source={{ uri: state.profilePic }}
-                                    style={styles.profilePhoto}
-                                />
-                            ) : (
-                                <View
-                                    accessible
-                                    accessibilityLabel="No profile photo"
-                                    style={styles.profilePlaceholder}
-                                >
-                                    <Text style={styles.placeholderText}>
-                                        No photo
-                                    </Text>
-                                </View>
-                            )}
+                    <>
+                        <View style={styles.profileRow}>
+                            <View style={styles.photoColumn}>
+                                {canPreviewPhoto && !photoPreviewError ? (
+                                    <Image
+                                        accessibilityLabel="Profile photo preview"
+                                        onError={() =>
+                                            setPhotoPreviewError(true)
+                                        }
+                                        source={{ uri: previewUrl }}
+                                        style={styles.profilePhoto}
+                                    />
+                                ) : (
+                                    <View
+                                        accessible
+                                        accessibilityLabel={
+                                            previewUrl
+                                                ? 'Invalid image link'
+                                                : 'No profile photo'
+                                        }
+                                        style={styles.profilePlaceholder}
+                                    >
+                                        <Text style={styles.placeholderText}>
+                                            {previewUrl
+                                                ? 'Invalid image link'
+                                                : 'No photo'}
+                                        </Text>
+                                    </View>
+                                )}
 
+                                <Text style={styles.label}>
+                                    Profile photo URL
+                                </Text>
+
+                                <TextInput
+                                    accessibilityLabel="Profile photo URL"
+                                    editable={!controlsDisabled}
+                                    keyboardType="url"
+                                    onChangeText={(value) => {
+                                        setDraftProfilePic(value);
+                                        setPhotoPreviewError(false);
+                                        setSaveMessage(null);
+                                    }}
+                                    placeholder="https://example.com/photo.png"
+                                    placeholderTextColor={
+                                        colors.textSecondary
+                                    }
+                                    style={styles.input}
+                                    value={draftProfilePic}
+                                />
+                            </View>
+
+                            <View style={styles.formColumn}>
+                                <Text style={styles.label}>
+                                    Display name
+                                </Text>
+
+                                <TextInput
+                                    accessibilityLabel="Display name"
+                                    editable={!controlsDisabled}
+                                    maxLength={100}
+                                    onChangeText={(value) => {
+                                        setDraftUsername(value);
+                                        setSaveMessage(null);
+                                    }}
+                                    placeholder="Enter a display name"
+                                    placeholderTextColor={
+                                        colors.textSecondary
+                                    }
+                                    style={styles.input}
+                                    value={draftUsername}
+                                />
+
+                                <Text style={styles.label}>Bio</Text>
+
+                                <TextInput
+                                    accessibilityLabel="Bio"
+                                    editable={!controlsDisabled}
+                                    maxLength={250}
+                                    multiline
+                                    numberOfLines={6}
+                                    onChangeText={(value) => {
+                                        setDraftBio(value);
+                                        setSaveMessage(null);
+                                    }}
+                                    placeholder="Tell people about yourself"
+                                    placeholderTextColor={
+                                        colors.textSecondary
+                                    }
+                                    style={[
+                                        styles.input,
+                                        styles.bioInput,
+                                    ]}
+                                    textAlignVertical="top"
+                                    value={draftBio}
+                                />
+
+                                <Pressable
+                                    accessibilityRole="button"
+                                    disabled={controlsDisabled}
+                                    onPress={() => void saveProfile()}
+                                    style={({ pressed }) => [
+                                        styles.button,
+                                        pressed && styles.pressed,
+                                    ]}
+                                >
+                                    <Text style={styles.label}>
+                                        {saving
+                                            ? 'Saving…'
+                                            : 'Save profile'}
+                                    </Text>
+                                </Pressable>
+
+                                {saveMessage && (
+                                    <Text
+                                        accessibilityRole="alert"
+                                        style={styles.text}
+                                    >
+                                        {saveMessage}
+                                    </Text>
+                                )}
+                            </View>
+                        </View>
+
+                        <View style={styles.footer}>
                             <Pressable
                                 accessibilityRole="button"
                                 disabled={controlsDisabled}
                                 onPress={() => void signOut()}
                                 style={({ pressed }) => [
                                     styles.button,
-                                    styles.signOutButton,
                                     pressed && styles.pressed,
                                 ]}
                             >
@@ -290,52 +451,7 @@ export default function SettingsScreen() {
                                 </Text>
                             </Pressable>
                         </View>
-
-                        <View style={styles.formColumn}>
-                            <Text style={styles.label}>Display name</Text>
-
-                            <TextInput
-                                accessibilityLabel="Display name"
-                                editable={!controlsDisabled}
-                                maxLength={100}
-                                onChangeText={(value) => {
-                                    setDraftUsername(value);
-                                    setSaveMessage(null);
-                                }}
-                                placeholder="Enter a display name"
-                                placeholderTextColor={
-                                    colors.textSecondary
-                                }
-                                style={styles.input}
-                                value={draftUsername}
-                            />
-
-                            <Pressable
-                                accessibilityRole="button"
-                                disabled={controlsDisabled}
-                                onPress={() => void saveDisplayName()}
-                                style={({ pressed }) => [
-                                    styles.button,
-                                    pressed && styles.pressed,
-                                ]}
-                            >
-                                <Text style={styles.label}>
-                                    {saving
-                                        ? 'Saving…'
-                                        : 'Save display name'}
-                                </Text>
-                            </Pressable>
-
-                            {saveMessage && (
-                                <Text
-                                    accessibilityRole="alert"
-                                    style={styles.text}
-                                >
-                                    {saveMessage}
-                                </Text>
-                            )}
-                        </View>
-                    </View>
+                    </>
                 )}
             </View>
         </View>
@@ -349,7 +465,7 @@ const styles = StyleSheet.create({
     },
     content: {
         width: '100%',
-        maxWidth: 700,
+        maxWidth: 800,
         alignSelf: 'center',
         padding: 24,
         gap: 24,
@@ -371,25 +487,27 @@ const styles = StyleSheet.create({
         gap: 28,
     },
     photoColumn: {
-        alignItems: 'center',
-        gap: 16,
+        width: 220,
+        gap: 12,
     },
     formColumn: {
         flex: 1,
         gap: 12,
     },
     profilePhoto: {
-        width: 140,
-        height: 140,
-        borderRadius: 70,
+        width: 180,
+        height: 180,
+        alignSelf: 'center',
+        borderRadius: 90,
         backgroundColor: colors.backgroundElement,
     },
     profilePlaceholder: {
-        width: 140,
-        height: 140,
-        borderRadius: 70,
+        width: 180,
+        height: 180,
+        alignSelf: 'center',
         alignItems: 'center',
         justifyContent: 'center',
+        borderRadius: 90,
         backgroundColor: colors.backgroundElement,
         borderWidth: 1,
         borderColor: colors.border,
@@ -397,6 +515,7 @@ const styles = StyleSheet.create({
     placeholderText: {
         color: colors.textSecondary,
         fontSize: 14,
+        textAlign: 'center',
     },
     label: {
         color: colors.text,
@@ -417,6 +536,10 @@ const styles = StyleSheet.create({
         backgroundColor: colors.backgroundElement,
         fontSize: 16,
     },
+    bioInput: {
+        minHeight: 140,
+        paddingTop: 12,
+    },
     button: {
         alignSelf: 'flex-start',
         minHeight: 44,
@@ -427,8 +550,8 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         backgroundColor: colors.backgroundElement,
     },
-    signOutButton: {
-        alignSelf: 'center',
+    footer: {
+        alignItems: 'flex-end',
     },
     pressed: {
         opacity: 0.75,

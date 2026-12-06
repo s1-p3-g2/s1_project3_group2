@@ -180,7 +180,28 @@ paths:
         '401': { description: The caller is unauthenticated or the bearer token is invalid. }
         '403': { description: The caller does not have administrator access. }
         '404': { description: The user identified by the bearer token no longer exists. }
-
+  /api/users/me:
+    patch:
+      tags: [ User, Users ]
+      operationId: updateCurrentUserProfile
+      summary: Update the signed-in user's editable profile
+      description: |
+        Updates the authenticated user's display name, bio, and profile photo
+        URL. The user is identified from the bearer token; no user ID is
+        accepted from the client.
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateRequest'
+      responses:
+        '204': { description: The profile was updated. }
+        '400': { description: The profile data is invalid. }
+        '401': { description: The caller is unauthenticated or the bearer token is invalid. }
+        '404': { description: The user identified by the bearer token no longer exists. }
   /api/users/{userId}/admin:
     patch:
       tags: [Admin, Users]
@@ -761,15 +782,53 @@ components:
         token_type: { type: string, enum: [Bearer] }
     CurrentUser:
       type: object
-      required: [authenticated, userId, username, provider, providerUserId, isAdmin, email]
+      required:
+        [
+          authenticated,
+          userId,
+          username,
+          bio,
+          profilePic,
+          provider,
+          providerUserId,
+          isAdmin,
+          email
+        ]
       properties:
-        authenticated: { type: boolean, enum: [true] }
+        authenticated: { type: boolean, enum: [ true ] }
         userId: { type: integer, format: int64 }
         username: { type: string }
-        provider: { type: string, enum: [github, google] }
+        bio: { type: string, nullable: true, maxLength: 250 }
+        profilePic:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 500
+        provider: { type: string, enum: [ github, google ] }
         providerUserId: { type: string }
         isAdmin: { type: boolean }
         email: { type: string, format: email }
+    ProfileUpdateRequest:
+      type: object
+      required: [ username ]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: The user's display name.
+        bio:
+          type: string
+          nullable: true
+          maxLength: 250
+          description: The user's biography. Null or blank clears the bio.
+        profilePic:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 500
+          pattern: '^https://'
+          description: A valid HTTPS profile photo URL. Null or blank clears the photo.
     AdminUser:
       type: object
       required: [userId, username, bio, profilePic, isAdmin, email]
