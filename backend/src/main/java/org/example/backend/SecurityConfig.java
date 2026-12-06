@@ -53,6 +53,8 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.OPTIONS, "/**")
                     .permitAll()
+                    .requestMatchers("/actuator/health/**")
+                    .permitAll()
                     .requestMatchers(HttpMethod.POST, "/auth/github", "/auth/google")
                     .permitAll()
                     .requestMatchers("/api/v1/ratings/me/**")
