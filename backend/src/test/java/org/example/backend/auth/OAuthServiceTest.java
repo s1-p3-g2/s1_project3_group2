@@ -14,7 +14,6 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import java.util.List;
-import org.example.backend.JwtTokenService;
 import org.example.backend.users.User;
 import org.example.backend.users.UserService;
 import org.junit.jupiter.api.AfterEach;

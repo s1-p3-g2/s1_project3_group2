@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import org.example.backend.auth.AuthCheckController;
 import org.example.backend.auth.AuthController;
+import org.example.backend.auth.JwtTokenService;
 import org.example.backend.auth.OAuthCodeRequest;
 import org.example.backend.auth.OAuthService;
 import org.example.backend.users.User;

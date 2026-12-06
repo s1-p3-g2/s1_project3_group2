@@ -5,7 +5,7 @@ This runbook is for a fresh local checkout. Commands are shown for PowerShell an
 ## Prerequisites
 
 - Docker Desktop with Docker Compose v2
-- Node.js 20 or newer and npm
+- Node.js 22.13.0 or newer and npm
 - A browser for the Expo web client
 - Optional: Google and/or GitHub OAuth applications for testing sign-in
 

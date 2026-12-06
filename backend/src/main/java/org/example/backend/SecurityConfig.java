@@ -22,9 +22,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 public class SecurityConfig {
 
-  private static final String RATINGS_PATH = "/api/v1/ratings";
-  private static final String RATINGS_SUBPATHS = "/api/v1/ratings/**";
-
   /**
    * Builds the stateless security filter chain.
    *
@@ -53,20 +50,18 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.OPTIONS, "/**")
                     .permitAll()
+                    .requestMatchers("/actuator/health/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.POST, "/test/token")
+                    .permitAll()
                     .requestMatchers(HttpMethod.POST, "/auth/github", "/auth/google")
                     .permitAll()
                     .requestMatchers("/api/v1/ratings/me/**")
                     .authenticated()
+                    .requestMatchers("/api/v1/rank/{duckId}")
+                    .permitAll()
                     .requestMatchers("/api/me")
                     .authenticated()
-                    .requestMatchers(HttpMethod.GET, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.POST, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.PUT, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.DELETE, RATINGS_PATH, RATINGS_SUBPATHS)
-                    .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/ducks/**")
                     .permitAll()
                     .anyRequest()
