@@ -22,7 +22,10 @@ RUN sed -i 's/\r$//' gradlew \
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 
-# Copy the built fat JAR from the build stage
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /app/app.jar app.jar
 
 EXPOSE 8080
