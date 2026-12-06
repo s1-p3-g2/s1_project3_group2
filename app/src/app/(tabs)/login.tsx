@@ -67,7 +67,7 @@ async function collectAndVerifyToken(): Promise<string> {
     }
 
     const email = await getSignedInEmail(body.access_token);
-    setAccessToken(body.access_token);
+    await setAccessToken(body.access_token);
     return email;
 }
 

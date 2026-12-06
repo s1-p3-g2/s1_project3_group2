@@ -1,6 +1,5 @@
 import {getAccessToken} from '@/services/auth';
-
-const API_URL = 'http://localhost:8080';
+import {API_URL} from "@/services/service-constants";
 
 export type RatingResponse = {
   userId: number;

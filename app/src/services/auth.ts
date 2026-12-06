@@ -1,38 +1,43 @@
-const ACCESS_TOKEN_KEY = 'rate-my-duck.access-token';
+import {Platform} from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import {ACCESS_TOKEN_KEY} from './service-constants';
 
-function readStoredToken(): string | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
+export {ACCESS_TOKEN_KEY} from './service-constants';
+let accessToken: string | null = null;
 
+export async function loadAccessToken(): Promise<string | null> {
   try {
-    return window.localStorage.getItem(ACCESS_TOKEN_KEY);
+    if (Platform.OS === 'web') {
+      accessToken = window.localStorage.getItem(ACCESS_TOKEN_KEY);
+    } else {
+      accessToken = await SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
+    }
   } catch {
-    // Storage can be unavailable in private browsing or restricted webviews.
-    return null;
+    accessToken = null;
   }
+
+  return accessToken
 }
 
-let accessToken: string | null = readStoredToken();
-
-export function setAccessToken(token: string | null) {
+export async function setAccessToken(token: string | null): Promise<void> {
   accessToken = token;
 
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
+  if (Platform.OS === 'web') {
     if (token) {
       window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
     } else {
       window.localStorage.removeItem(ACCESS_TOKEN_KEY);
     }
-  } catch {
-    // Keep the in-memory token working if persistent storage is unavailable.
+    return;
+  }
+
+  if (token) {
+    await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, token);
+  } else {
+    await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
   }
 }
 
-export function getAccessToken() {
+export function getAccessToken(): string | null {
   return accessToken;
 }

@@ -1,5 +1,8 @@
 import { DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import { Colors } from '@/constants/theme';
+
+import { useEffect, useState } from 'react';
+import { loadAccessToken } from '@/services/auth';
 // import * as SplashScreen from 'expo-splash-screen';
 
 //these bits are commented out because the splash screen call tells expo to keep
@@ -25,9 +28,20 @@ const duckTheme = {
 };
 
 export default function RootLayout() {
+    const [authReady, setAuthReady] = useState(false);
+
+    useEffect(() => {
+        loadAccessToken().finally(() => {
+            setAuthReady(true);
+        });
+    }, []);
+
+    if (!authReady) {
+        return null;
+    }
+
     return (
         <ThemeProvider value={duckTheme}>
-            {/*<AnimatedSplashOverlay />*/}
             <Stack screenOptions={{ headerShown: false }} />
         </ThemeProvider>
     );
