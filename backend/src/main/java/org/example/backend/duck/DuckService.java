@@ -23,17 +23,17 @@ public class DuckService {
     @Transactional 
     public PostDuckResponse createDuck(PostDuckRequest pdr){
         //Check if all they aren't null since if they are the next bit breaks
-        if(pdr.name() == null || pdr.image_link() == null || pdr.description() == null){
+        if(pdr.name() == null || pdr.imageLink() == null || pdr.description() == null){
             throw new IllegalArgumentException("Fields must not be null");
         }
         
         //check if they aren't blank
-        if(pdr.name().isBlank() || pdr.image_link().isBlank() || pdr.description().isBlank()){
+        if(pdr.name().isBlank() || pdr.imageLink().isBlank() || pdr.description().isBlank()){
             throw new IllegalArgumentException("Fields must not be blank");
         }
 
         //replace with repository
-        Duck response = duckRepository.save(new Duck(pdr.name(), pdr.image_link(),  pdr.description(), pdr.creator_id(),0));
+        Duck response = duckRepository.save(new Duck(pdr.name(), pdr.imageLink(),  pdr.description(), pdr.creatorId(),0));
 
 
         return new PostDuckResponse(response.getName(), response.getImageLink(), response.getDescription(), response.getCreatorId(), response.getDuckId());

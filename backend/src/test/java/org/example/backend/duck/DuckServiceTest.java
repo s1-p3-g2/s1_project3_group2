@@ -9,13 +9,16 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class DuckServiceTest {
     private DuckService service;
     private DuckRepository duckRepository;
@@ -24,6 +27,11 @@ class DuckServiceTest {
     void setUp() throws Exception {
         duckRepository = mock(DuckRepository.class);
         service = new DuckService(duckRepository);
+    }
+
+    @AfterEach
+    void tearDown() {
+        reset(duckRepository);
     }
 
     @Test

@@ -7,7 +7,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
+/**
+   * Duck table that handles ducks rows from the table on supabase
+   *
+   */
 @Entity
 @Table(name = "ducks")
 public class Duck {

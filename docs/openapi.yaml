@@ -730,15 +730,14 @@ paths:
         - bearerAuth: []
       summary: "Get all the ducks in the database ranked by score order descending"
       responses: 
-      '200':
-          description: a list of all ducks in a specific order.
-          content:
-            List:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Ducks'
-      '401':
-          $ref: '#/components/responses/Unauthorized'
+        '200':
+            description: a list of all ducks in a specific order.
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/Ducks'
+        '401':
+            $ref: '#/components/responses/Unauthorized'
 
 components:
   securitySchemes:

@@ -2,9 +2,12 @@ package org.example.backend.duck;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.util.List;
@@ -14,6 +17,8 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+//It would be eye aching to pick out them all individually 
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class DuckControllerTest {
     private DuckService duckService;
     private DuckController controller;
@@ -22,10 +27,11 @@ class DuckControllerTest {
     void setUp() throws Exception {
         duckService = mock(DuckService.class);
         controller = new DuckController(duckService);
+    }
 
-        var field = DuckController.class.getDeclaredField("duckService");
-        field.setAccessible(true);
-        field.set(controller, duckService);
+    @AfterEach
+    void tearDown() {
+        reset(duckService);
     }
 
      @Test
