@@ -52,7 +52,33 @@ public class UserController {
    */
   public record AdminStatusRequest(Boolean isAdmin) {
   }
+  /**
+   * Contains the requested display name.
+   *
+   * @param username the new display name
+   */
+  public record DisplayNameRequest(String username) {
+  }
 
+  /**
+   * Updates the signed-in user's display name.
+   *
+   * @param authentication the current request's authentication
+   * @param request the requested display name
+   */
+  @PatchMapping("/me")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void updateDisplayName(
+      Authentication authentication,
+      @RequestBody DisplayNameRequest request) {
+
+    if (request.username() == null) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "username is required");
+    }
+
+    userService.updateDisplayName(authentication, request.username());
+  }
   /**
    * Changes the target user's administrator status after checking permissions.
    *

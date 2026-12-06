@@ -316,6 +316,74 @@ class UserServiceTest {
         verify(targetUser, never()).setAdmin(anyBoolean());
         verify(repository, never()).save(any(User.class));
     }
+  // ---------- Updating display names ----------
+
+  @Test
+  void updateDisplayNameAllowsRegularSignedInUser() {
+    User signedInUser = mockSignedInUser(false);
+
+    service.updateDisplayName(
+        signedInAuthentication(),
+        "New Duck Name"
+    );
+
+    verify(signedInUser).setUsername("New Duck Name");
+    verify(repository).save(signedInUser);
+  }
+
+  @Test
+  void updateDisplayNameTrimsSurroundingWhitespace() {
+    User signedInUser = mockSignedInUser(false);
+
+    service.updateDisplayName(
+        signedInAuthentication(),
+        "  New Duck Name  "
+    );
+
+    verify(signedInUser).setUsername("New Duck Name");
+    verify(repository).save(signedInUser);
+  }
+
+  @Test
+  void updateDisplayNameRejectsBlankName() {
+    ResponseStatusException error = assertThrows(
+        ResponseStatusException.class,
+        () -> service.updateDisplayName(
+            signedInAuthentication(),
+            "   "
+        )
+    );
+
+    assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+    verifyNoInteractions(repository);
+  }
+
+  @Test
+  void updateDisplayNameRejectsNameLongerThan100Characters() {
+    String tooLongName = "a".repeat(101);
+
+    ResponseStatusException error = assertThrows(
+        ResponseStatusException.class,
+        () -> service.updateDisplayName(
+            signedInAuthentication(),
+            tooLongName
+        )
+    );
+
+    assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+    verifyNoInteractions(repository);
+  }
+
+  @Test
+  void updateDisplayNameRejectsAnonymousCaller() {
+    ResponseStatusException error = assertThrows(
+        ResponseStatusException.class,
+        () -> service.updateDisplayName(null, "New Duck Name")
+    );
+
+    assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
+    verifyNoInteractions(repository);
+  }
 
     // ---------- Creating users after provider verification ----------
 

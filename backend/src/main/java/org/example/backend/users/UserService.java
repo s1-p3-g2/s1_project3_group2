@@ -121,6 +121,39 @@ public class UserService {
           HttpStatus.FORBIDDEN, "Administrator access is required");
     }
   }
+  /**
+   * Updates the signed-in user's display name.
+   *
+   * @param authentication the current request's authentication
+   * @param username the requested display name
+   */
+  @Transactional
+  public void updateDisplayName(
+      Authentication authentication,
+      String username) {
+
+    String trimmedUsername = username.strip();
+
+    if (trimmedUsername.isBlank()) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Display name cannot be blank");
+    }
+
+    if (trimmedUsername.length() > 100) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Display name cannot exceed 100 characters");
+    }
+
+    if (username == null || username.isBlank()) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Display name cannot be blank");
+    }
+
+    User currentUser = requireUser(authentication);
+    currentUser.setUsername(trimmedUsername);
+    userRepository.save(currentUser);
+  }
 
   /**
    * Changes a target user's administrator status after checking the caller's permissions.
