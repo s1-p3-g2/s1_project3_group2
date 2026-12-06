@@ -1,37 +1,43 @@
 /**
+ * Login screen using client-initiated OAuth with PKCE.
+ *
  * @author Victoria Ha
- * @version 0.1.1
- * Description: Login screen with GitHub and Google sign-in buttons.
- * @since 12/3/2026
+ * @version 0.2.0
+ * @since 12/4/2026
  */
 
-import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as AuthSession from 'expo-auth-session';
 import { router } from 'expo-router';
+
 import { Colors } from '@/constants/theme';
 import { getAccessToken, setAccessToken } from '@/services/auth';
-import { API_URL } from '@/services/service-constants';
 
 const colors = Colors.light;
-const BACKEND_URL = API_URL;
 
-let pendingLogin: Promise<string> | null = null;
+const BACKEND_URL =
+    process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
 
-async function loginWith(provider: 'github' | 'google') {
-    const url = `${BACKEND_URL}/oauth2/authorization/${provider}`;
+const GITHUB_CLIENT_ID =
+    process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID || '';
 
-    try {
-        if (Platform.OS === 'web') {
-            window.location.assign(url);
-            return;
-        }
+const GOOGLE_CLIENT_ID =
+    process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || '';
 
-        await Linking.openURL(url);
-    } catch (error) {
-        console.error('Could not open the login link:', error);
-    }
-}
+const GITHUB_DISCOVERY = {
+    authorizationEndpoint: 'https://github.com/login/oauth/authorize',
+};
 
+const GOOGLE_DISCOVERY = {
+    authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+};
+
+type Provider = 'github' | 'google';
+
+/**
+ * Confirms that an application JWT identifies a stored account.
+ */
 async function getSignedInEmail(token: string): Promise<string> {
     const response = await fetch(`${BACKEND_URL}/api/me`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -44,6 +50,7 @@ async function getSignedInEmail(token: string): Promise<string> {
     }
 
     const profile = await response.json();
+
     if (profile.authenticated !== true || typeof profile.email !== 'string') {
         throw new Error('The backend did not return a signed-in account.');
     }
@@ -51,85 +58,203 @@ async function getSignedInEmail(token: string): Promise<string> {
     return profile.email;
 }
 
-async function collectAndVerifyToken(): Promise<string> {
-    const response = await fetch(`${BACKEND_URL}/api/auth/token`, {
+/**
+ * Sends the provider authorization result to the backend for token exchange.
+ */
+async function exchangeCode(
+    provider: Provider,
+    code: string,
+    codeVerifier: string,
+    redirectUri: string
+): Promise<string> {
+    const response = await fetch(`${BACKEND_URL}/auth/${provider}`, {
         method: 'POST',
-        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        credentials: 'omit',
         redirect: 'error',
+        body: JSON.stringify({
+            code,
+            codeVerifier,
+            redirectUri,
+        }),
     });
 
     if (!response.ok) {
-        throw new Error('Could not collect your login token. Please sign in again.');
+        if (response.status === 409) {
+            const otherProvider = provider === 'github' ? 'Google' : 'GitHub';
+
+            throw new Error(
+                `This email is already registered. Sign in with ${otherProvider}.`
+            );
+        }
+
+        if (response.status === 403) {
+            throw new Error(
+                'A verified email is required. GitHub requires a verified primary email.'
+            );
+        }
+
+        if (response.status === 400) {
+            throw new Error(
+                'The login request was rejected. Check the callback URL configuration.'
+            );
+        }
+
+        throw new Error('Could not complete sign-in. Please try again.');
     }
 
     const body = await response.json();
-    if (typeof body.access_token !== 'string' || !body.access_token) {
-        throw new Error('The backend did not return a login token.');
+
+    if (
+        typeof body.access_token !== 'string' ||
+        !body.access_token ||
+        body.token_type !== 'Bearer'
+    ) {
+        throw new Error('The backend did not return a valid login token.');
     }
 
-    const email = await getSignedInEmail(body.access_token);
-    await setAccessToken(body.access_token);
-    return email;
+    return body.access_token;
 }
 
+/**
+ * Displays provider login buttons and completes the web OAuth flow.
+ */
 export default function LoginScreen() {
-    const [checkingLogin, setCheckingLogin] = useState(false);
+    const [checkingLogin, setCheckingLogin] = useState(true);
     const [email, setEmail] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const loginInProgress = useRef(false);
+
+    const redirectUri = AuthSession.makeRedirectUri({
+        path: 'auth',
+    });
+
+    const [githubRequest, , promptGithub] = AuthSession.useAuthRequest(
+        {
+            clientId: GITHUB_CLIENT_ID,
+            redirectUri,
+            responseType: AuthSession.ResponseType.Code,
+            scopes: ['read:user', 'user:email'],
+            usePKCE: true,
+            codeChallengeMethod: AuthSession.CodeChallengeMethod.S256,
+        },
+        GITHUB_CLIENT_ID ? GITHUB_DISCOVERY : null
+    );
+
+    const [googleRequest, , promptGoogle] = AuthSession.useAuthRequest(
+        {
+            clientId: GOOGLE_CLIENT_ID,
+            redirectUri,
+            responseType: AuthSession.ResponseType.Code,
+            scopes: ['openid', 'profile', 'email'],
+            usePKCE: true,
+            codeChallengeMethod: AuthSession.CodeChallengeMethod.S256,
+        },
+        GOOGLE_CLIENT_ID ? GOOGLE_DISCOVERY : null
+    );
 
     useEffect(() => {
-        if (Platform.OS !== 'web' || typeof window === 'undefined') {
-            return;
-        }
-
-        const url = new URL(window.location.href);
-        if (url.searchParams.get('oauth') === 'success') {
-            // Consume the callback marker once, including during React development remounts.
-            url.searchParams.delete('oauth');
-            window.history.replaceState(window.history.state, '', url.toString());
-
-            if (!pendingLogin) {
-                setAccessToken(null);
-                pendingLogin = collectAndVerifyToken().finally(() => {
-                    pendingLogin = null;
-                });
-            }
-        }
-
-        const token = getAccessToken();
-        const login = pendingLogin ?? (token ? getSignedInEmail(token) : null);
-        if (!login) {
-            return;
-        }
-
         let active = true;
-        setCheckingLogin(true);
 
-        login.then(
-            (verifiedEmail) => {
+        async function restoreLogin() {
+            try {
+                const token = await getAccessToken();
+
+                if (!active || !token) {
+                    return;
+                }
+
+                const verifiedEmail = await getSignedInEmail(token);
+
                 if (active) {
                     setEmail(verifiedEmail);
-                    setErrorMessage(null);
-                    setCheckingLogin(false);
                     router.replace('/');
                 }
-            },
-            (error: unknown) => {
+            } catch {
                 if (active) {
-                    setAccessToken(null);
+                    await setAccessToken(null);
                     setEmail(null);
-                    setErrorMessage(
-                        error instanceof Error ? error.message : 'Please sign in again.'
-                    );
+                    setErrorMessage('Your saved login could not be verified. Sign in again.');
+                }
+            } finally {
+                if (active) {
                     setCheckingLogin(false);
                 }
             }
-        );
+        }
+
+        void restoreLogin();
 
         return () => {
             active = false;
         };
     }, []);
+
+    async function loginWith(provider: Provider) {
+        if (Platform.OS !== 'web') {
+            setErrorMessage('Android sign-in configuration is still being added.');
+            return;
+        }
+
+        if (loginInProgress.current || checkingLogin) {
+            return;
+        }
+
+        const request = provider === 'github' ? githubRequest : googleRequest;
+        const prompt = provider === 'github' ? promptGithub : promptGoogle;
+
+        if (!request?.codeVerifier) {
+            setErrorMessage('The login request is not ready. Please try again.');
+            return;
+        }
+
+        loginInProgress.current = true;
+        setCheckingLogin(true);
+        setErrorMessage(null);
+
+        try {
+            // Open directly from the button event, before awaiting other work.
+            const result = await prompt();
+
+            if (result.type === 'cancel' || result.type === 'dismiss') {
+                return;
+            }
+
+            if (result.type !== 'success') {
+                throw new Error('Provider sign-in failed. Please try again.');
+            }
+
+            const code = result.params.code;
+
+            if (!code) {
+                throw new Error('The provider did not return an authorization code.');
+            }
+
+            const token = await exchangeCode(
+                provider,
+                code,
+                request.codeVerifier,
+                request.redirectUri
+            );
+
+            const verifiedEmail = await getSignedInEmail(token);
+
+            await setAccessToken(token);
+            setEmail(verifiedEmail);
+            router.replace('/');
+        } catch (error: unknown) {
+            setErrorMessage(
+                error instanceof Error ? error.message : 'Please sign in again.'
+            );
+        } finally {
+            loginInProgress.current = false;
+            setCheckingLogin(false);
+        }
+    }
+
+    const webLoginAvailable = Platform.OS === 'web';
 
     return (
         <View style={styles.container}>
@@ -140,21 +265,47 @@ export default function LoginScreen() {
                     A community-affirmed leaderboard of rubber ducks.
                 </Text>
 
-                {checkingLogin && <Text style={styles.description}>Finishing sign-in…</Text>}
-                {email && <Text style={styles.description}>Signed in as {email}</Text>}
-                {errorMessage && <Text style={styles.description}>{errorMessage}</Text>}
+                {checkingLogin && (
+                    <Text style={styles.description}>Checking sign-in…</Text>
+                )}
+
+                {email && (
+                    <Text style={styles.description}>Signed in as {email}</Text>
+                )}
+
+                {errorMessage && (
+                    <Text style={styles.description} accessibilityRole="alert">
+                        {errorMessage}
+                    </Text>
+                )}
+
+                {webLoginAvailable && (!GITHUB_CLIENT_ID || !GOOGLE_CLIENT_ID) && (
+                    <Text style={styles.description}>
+                        Configure the public OAuth client IDs to enable both providers.
+                    </Text>
+                )}
+
+                {!webLoginAvailable && (
+                    <Text style={styles.description}>
+                        Android sign-in configuration is still being added.
+                    </Text>
+                )}
             </View>
 
-            {/* AN: Pressable handles clicks and taps; accessibilityRole labels it as a button. */}
-            {!checkingLogin && !email && (
+            {!email && (
                 <View style={styles.buttons}>
                     <Pressable
                         accessibilityRole="button"
-                        onPress={() => loginWith('github')}
+                        disabled={
+                            checkingLogin || !githubRequest || !webLoginAvailable
+                        }
+                        onPress={() => void loginWith('github')}
                         style={({ pressed }) => [
                             styles.button,
                             styles.githubButton,
                             pressed && styles.pressed,
+                            (checkingLogin || !githubRequest || !webLoginAvailable)
+                            && styles.disabled,
                         ]}
                     >
                         <Text style={styles.githubText}>Login with GitHub</Text>
@@ -162,11 +313,16 @@ export default function LoginScreen() {
 
                     <Pressable
                         accessibilityRole="button"
-                        onPress={() => loginWith('google')}
+                        disabled={
+                            checkingLogin || !googleRequest || !webLoginAvailable
+                        }
+                        onPress={() => void loginWith('google')}
                         style={({ pressed }) => [
                             styles.button,
                             styles.googleButton,
                             pressed && styles.pressed,
+                            (checkingLogin || !googleRequest || !webLoginAvailable)
+                            && styles.disabled,
                         ]}
                     >
                         <Text style={styles.googleText}>Login with Google</Text>
@@ -177,7 +333,6 @@ export default function LoginScreen() {
     );
 }
 
-//this is the stylesheet it basically has a bunch of cosmetics for the login screen.
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -246,5 +401,8 @@ const styles = StyleSheet.create({
     },
     pressed: {
         opacity: 0.75,
+    },
+    disabled: {
+        opacity: 0.5,
     },
 });

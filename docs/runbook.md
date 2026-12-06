@@ -18,6 +18,15 @@ From the repository root, create the ignored environment file:
 ```powershell
 Copy-Item .env.example .env
 ```
+Create a separate `app/.env` for frontend configuration:
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://localhost:8080
+EXPO_PUBLIC_GITHUB_CLIENT_ID=your-github-client-id
+EXPO_PUBLIC_GOOGLE_CLIENT_ID=your-google-web-client-id
+```
+
+Use the same client IDs as the backend. Client IDs are public; client secrets, JWT signing keys, and database credentials must stay in backend configuration. Keep both `.env` files uncommitted. Restart Expo after changing `app/.env`.
 
 Note if you have problems with npm do not run npm audit fix --force
 it will cause the entire library to be unusable.
@@ -55,50 +64,31 @@ npm run web
 
 Open the URL printed by Expo, normally [http://localhost:8081](http://localhost:8081). Routes include `/ratings`, `/leaderboard`, and `/login`.
 
-For a physical device, use the computer's LAN IP instead of `localhost` in `app/src/services/ratings-api.ts`, and make sure the device and computer are on the same network. The backend CORS and OAuth redirect settings currently target Expo web at `http://localhost:8081`, so a non-localhost deployment needs matching application configuration changes.
+OAuth currently supports Expo web. Native SecureStore token storage is implemented, but Android provider sign-in and development-build configuration remain unfinished. The backend CORS and default OAuth callback settings target `http://localhost:8081`; deployment requires matching origins and registered callbacks.
 
 ## Test OAuth sign-in
 
-OAuth is optional for inspecting the local stack. To enable it:
+To enable real provider sign-in:
 
-1. Create a development OAuth application with Google and/or GitHub.
-2. Put the client ID and secret in `.env`.
-3. Configure the provider callback URL to the callback endpoint used by Spring Security, typically `http://localhost:8080/login/oauth2/code/google` or `http://localhost:8080/login/oauth2/code/github`.
-4. Restart the API with `docker compose up --build`.
-5. Open `/login` in the Expo web client and select the configured provider.
+1. Use the existing Google Web application client and GitHub OAuth application.
+2. Put their client IDs and secrets in the root `.env`, supplied to the backend.
+3. Put only the matching public client IDs in `app/.env`.
+4. Register `http://localhost:8081/auth` as the callback URL in both provider consoles.
+5. Restart the backend and Expo after configuration changes.
+6. Confirm the backend is running on port `8080`, then open `http://localhost:8081/login`.
+7. Select a provider, complete authorization in the popup, and confirm the app signs you in.
 
-The placeholder values from `.env.example` will not authenticate. Never paste real credentials into the README, runbook, or a commit.
+Expo generates the PKCE challenge and handles the provider callback. It sends the authorization code, original verifier, and redirect URI to `POST /auth/github` or `POST /auth/google`. The API verifies the provider identity and email, finds or creates the user, and returns its own short-lived JWT. Protected requests use `Authorization: Bearer <app JWT>`.
 
-## Run end-to-end tests
+The old `/oauth2/authorization/{provider}`, `/login/oauth2/code/{provider}`, and `/api/auth/token` flow is no longer used.
 
-For the recommended Playwright workflow, including the seeded E2E user, static Expo web export, test-writing practices, accessibility checks, and failure debugging, see [`e2e-playwright.md`](e2e-playwright.md).
+GitHub requires a verified primary email; Google requires a verified email. An email already registered through the other provider returns `409 Conflict`, and the login screen names the provider to use. Use different verified emails to test successful login with both providers.
 
-The shortest complete command from the repository root is:
+Sign out through Settings. This removes the app token from client storage; it does not sign out of the provider or revoke a copied JWT before expiration.
 
-```powershell
-.\gradlew.bat e2e
-```
+If the login buttons are disabled, check the names and location of `app/.env` and restart Expo. If login reports “Failed to fetch,” inspect the browser Network panel and confirm the backend is running.
 
-This command is the local equivalent of the GitHub Actions E2E job. It starts the isolated Compose stack, waits for the database and API health checks, exports the Expo app as a static web site, serves it on port `8081`, and runs the setup project plus Chromium, Firefox, and WebKit. The E2E stack is removed when the command finishes, including after a test failure.
-
-For a shorter rerun when the E2E services are already running, install the app dependencies and browsers once, then run Playwright directly:
-
-```powershell
-cd app
-npm ci
-npx playwright install chromium firefox webkit
-npm run test-playwright
-```
-
-The direct command assumes the isolated E2E services are already running. Start them from the repository root with:
-
-```powershell
-docker compose -p rate-my-duck-e2e `
-  -f compose.yaml -f compose.e2e.yaml up -d --build --wait
-```
-
-For fast iteration, run only one browser project, for example `npx playwright test --project=chromium`. The setup project remains a dependency of the browser projects.
-
+Placeholder credentials will not authenticate. Never commit client secrets, JWT signing keys, or database credentials.
 ## Stop, reset, and rebuild
 
 Stop containers while keeping the database volume:
@@ -127,8 +117,6 @@ The initialization SQL runs only when PostgreSQL starts with an empty data direc
 - API exits while connecting to PostgreSQL: inspect `docker compose logs db api`; Compose should wait for the database health check, and a reset may be needed with `docker compose down -v`.
 - Port `5432`, `8080`, or `8081` is busy: stop the conflicting process or change `POSTGRES_PORT` in `.env` (the API and Expo ports are currently fixed in the project configuration).
 - API returns `401` or `403`: most protected routes require OAuth/JWT authentication. The public ranking endpoint is a useful smoke test.
-- Playwright reports a frontend `404`: do not start the E2E server with `expo start --web`. The Playwright configuration must run `npm run e2e:web`, which exports a static site and serves `app/dist`. Remove a stale `app/dist` and retry if necessary.
-- Playwright cannot obtain the E2E token: make sure the isolated E2E API is running, then check `docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml logs api db`. The test-only token endpoint exists only under the `e2e` Spring profile.
 - OAuth fails: confirm provider credentials, callback URLs, the `.env` values, and that the API was restarted after changing them.
 - A physical device cannot reach the API: replace `localhost` with the host machine's LAN IP in the frontend API client and check the firewall.
 - To inspect container output, use `docker compose logs -f api` or `docker compose logs -f db`.

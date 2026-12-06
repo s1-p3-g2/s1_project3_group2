@@ -3,11 +3,11 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
-import { API_URL } from '@/services/service-constants';
-import { getAccessToken } from '@/services/auth';
+import { getAccessToken, setAccessToken } from '@/services/auth';
 
 const colors = Colors.light;
-const BACKEND_URL = API_URL;
+const BACKEND_URL =
+    process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
 
 type SettingsState =
     | { status: 'loading' }
@@ -48,27 +48,60 @@ async function loadSettings(signal: AbortSignal): Promise<SettingsState> {
 
 export default function SettingsScreen() {
     const [state, setState] = useState<SettingsState>({ status: 'loading' });
+    const [signingOut, setSigningOut] = useState(false);
 
     useFocusEffect(
         useCallback(() => {
             const controller = new AbortController();
+            const token = getAccessToken();
+
             setState({ status: 'loading' });
 
             loadSettings(controller.signal)
                 .then((settings) => {
-                    if (!controller.signal.aborted) {
+                    if (
+                        !controller.signal.aborted &&
+                        getAccessToken() === token
+                    ) {
                         setState(settings);
                     }
                 })
                 .catch(() => {
-                    if (!controller.signal.aborted) {
-                        setState({ status: 'error', message: 'Could not load settings.' });
+                    if (
+                        !controller.signal.aborted &&
+                        getAccessToken() === token
+                    ) {
+                        setState({
+                            status: 'error',
+                            message: 'Could not load settings.',
+                        });
                     }
                 });
 
             return () => controller.abort();
         }, [])
     );
+
+    async function signOut() {
+        if (signingOut) {
+            return;
+        }
+
+        setSigningOut(true);
+
+        try {
+            await setAccessToken(null);
+            router.replace('/login');
+        } catch {
+            setState({
+                status: 'error',
+                message:
+                    'Could not remove your saved sign-in. Try signing out again.',
+            });
+        } finally {
+            setSigningOut(false);
+        }
+    }
 
     return (
         <View style={styles.screen}>
@@ -80,6 +113,7 @@ export default function SettingsScreen() {
 
                     <Pressable
                         accessibilityRole="button"
+                        disabled={signingOut}
                         onPress={() => {
                             if (router.canGoBack()) {
                                 router.back();
@@ -101,15 +135,33 @@ export default function SettingsScreen() {
                 )}
 
                 {state.status === 'error' && (
-                    <Text style={styles.text} role="alert">{state.message}</Text>
+                    <Text style={styles.text} accessibilityRole="alert">
+                        {state.message}
+                    </Text>
                 )}
 
                 {state.status === 'ready' && (
                     <View style={styles.profile}>
                         <Text style={styles.label}>Display name</Text>
-                        <Text style={styles.text}>{state.username ?? 'Unavailable'}</Text>
+                        <Text style={styles.text}>
+                            {state.username ?? 'Unavailable'}
+                        </Text>
                     </View>
                 )}
+
+                <Pressable
+                    accessibilityRole="button"
+                    disabled={signingOut}
+                    onPress={() => void signOut()}
+                    style={({ pressed }) => [
+                        styles.button,
+                        pressed && styles.pressed,
+                    ]}
+                >
+                    <Text style={styles.label}>
+                        {signingOut ? 'Signing out…' : 'Sign out'}
+                    </Text>
+                </Pressable>
             </View>
         </View>
     );
