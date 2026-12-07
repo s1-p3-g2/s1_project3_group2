@@ -8,19 +8,17 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from 'expo-router/ui';
-import { SymbolView } from 'expo-symbols';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+import { Pressable, View, StyleSheet } from 'react-native';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { getAccessToken } from '@/services/auth';
 
-import { ExternalLink } from './external-link';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
-type NavAccess = 'member' | 'admin' | null;
+type NavAccess = 'checking' | 'member' | 'admin' | null;
 
 export default function AppTabs() {
   return (
@@ -36,9 +34,6 @@ export default function AppTabs() {
             </TabTrigger>
             <TabTrigger name="ratings" href="/ratings" asChild>
               <TabButton>Ratings</TabButton>
-            </TabTrigger>
-            <TabTrigger name="login" href="/login" asChild>
-              <TabButton>Login</TabButton>
             </TabTrigger>
           </CustomTabList>
         </TabList>
@@ -61,8 +56,6 @@ export function TabButton({ children, isFocused, ref: _ref, ...props }: TabTrigg
 }
 
 export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const pathname = usePathname();
   const [access, setAccess] = useState<NavAccess>(null);
   const previousToken = useRef<string | null>(null);
@@ -72,7 +65,7 @@ export function CustomTabList(props: TabListProps) {
 
     if (token !== previousToken.current) {
       previousToken.current = token;
-      setAccess(null);
+      setAccess(token ? 'checking' : null);
     }
 
     if (!token) {
@@ -135,6 +128,12 @@ export function CustomTabList(props: TabListProps) {
 
           {props.children}
 
+          {access === null && (
+            <TabTrigger name="login" href="/login" asChild>
+              <TabButton>Login</TabButton>
+            </TabTrigger>
+          )}
+
           {access !== null && (
               <Pressable
                   accessibilityRole="button"
@@ -148,16 +147,6 @@ export function CustomTabList(props: TabListProps) {
               </Pressable>
           )}
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={styles.externalPressable}>
-              <ThemedText type="link">Docs</ThemedText>
-              <SymbolView
-                  tintColor={colors.text}
-                  name={{ ios: 'arrow.up.right.square', web: 'link' }}
-                  size={12}
-              />
-            </Pressable>
-          </ExternalLink>
         </ThemedView>
       </View>
   );
@@ -204,12 +193,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
   },
 });

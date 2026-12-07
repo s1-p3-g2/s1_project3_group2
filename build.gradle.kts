@@ -12,6 +12,7 @@ plugins {
     id("com.github.spotbugs") version "6.5.13"        // Java Static Analysis
     checkstyle                                        // Java Static Analysis
     id("com.github.node-gradle.node") version "7.1.0" // Typescript/Javascript Static Analysis
+    jacoco                                              // Java test coverage
 }
 
 group = "org.example"
@@ -67,6 +68,33 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+jacoco {
+    toolVersion = "0.8.13"
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.test)
+    violationRules {
+        rule {
+            element = "BUNDLE"
+            includes = listOf("**/*Service")
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.70".toBigDecimal()
+            }
+        }
+    }
 }
 sourceSets {
     main {
@@ -142,6 +170,7 @@ val openapiLint = tasks.register<Exec>("openapiLint") {
 }
 
 tasks.named("check") {
+    dependsOn(tasks.jacocoTestCoverageVerification)
     dependsOn(tasks.pmdMain)
     dependsOn(tasks.spotbugsMain)
     dependsOn(tasks.checkstyleMain)
