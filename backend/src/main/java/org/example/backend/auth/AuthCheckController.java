@@ -1,5 +1,6 @@
 package org.example.backend.auth;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.example.backend.users.UserService;
 import org.springframework.security.core.Authentication;
@@ -28,22 +29,26 @@ public class AuthCheckController {
   }
 
   /**
-   * Returns the authenticated user's identity, admin status, and email.
+   * Returns the authenticated user's identity, profile information, and email.
    *
    * @param authentication the authentication established by Spring Security
-   * @return the authentication status and stored user information
+   * @return the authenticated user's stored information
    */
   @GetMapping("/api/me")
   public Map<String, Object> me(Authentication authentication) {
     var user = userService.requireUser(authentication);
 
-    return Map.of(
-        "userId", user.getUserId(),
-        "username", user.getUsername(),
-        "authenticated", true,
-        "provider", user.getProvider(),
-        "providerUserId", user.getAuthSub(),
-        "isAdmin", user.isAdmin(),
-        "email", user.getEmail());
+    Map<String, Object> response = new LinkedHashMap<>();
+    response.put("userId", user.getUserId());
+    response.put("username", user.getUsername());
+    response.put("bio", user.getBio());
+    response.put("profilePic", user.getProfilePic());
+    response.put("authenticated", true);
+    response.put("provider", user.getProvider());
+    response.put("providerUserId", user.getAuthSub());
+    response.put("isAdmin", user.isAdmin());
+    response.put("email", user.getEmail());
+
+    return response;
   }
 }

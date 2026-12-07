@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Provides administrator routes for listing users and changing their admin status.
+ * Provides user profile and administrator routes.
  *
  * @author Victoria Ha
- * @version 0.1.2
+ * @version 0.2.0
  * @since 11/27/2026
  */
 @RestController
@@ -46,6 +46,43 @@ public class UserController {
   }
 
   /**
+   * Contains editable profile information.
+   *
+   * @param username the requested display name
+   * @param bio the requested biography
+   * @param profilePic the requested profile photo URL
+   */
+  public record ProfileUpdateRequest(
+      String username,
+      String bio,
+      String profilePic) {
+  }
+
+  /**
+   * Updates the signed-in user's editable profile fields.
+   *
+   * @param authentication the current request's authentication
+   * @param request the requested profile changes
+   */
+  @PatchMapping("/me")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void updateProfile(
+      Authentication authentication,
+      @RequestBody ProfileUpdateRequest request) {
+
+    if (request == null) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Profile request is required");
+    }
+
+    userService.updateProfile(
+        authentication,
+        request.username(),
+        request.bio(),
+        request.profilePic());
+  }
+
+  /**
    * Contains the requested administrator status.
    *
    * @param isAdmin whether the target user should have administrator access
@@ -66,8 +103,10 @@ public class UserController {
       Authentication authentication,
       @PathVariable("userId") Long userId,
       @RequestBody AdminStatusRequest request) {
+
     if (request.isAdmin() == null) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "isAdmin is required");
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "isAdmin is required");
     }
 
     userService.changeAdminStatus(authentication, userId, request.isAdmin());

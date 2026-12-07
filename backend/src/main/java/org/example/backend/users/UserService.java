@@ -1,5 +1,6 @@
 package org.example.backend.users;
 
+import java.net.URI;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -119,6 +120,95 @@ public class UserService {
     if (!currentUser.isAdmin()) {
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN, "Administrator access is required");
+    }
+  }
+  /**
+   * Updates the signed-in user's editable profile fields.
+   *
+   * @param authentication the current request's authentication
+   * @param username the requested display name
+   * @param bio the requested biography
+   * @param profilePic the requested profile photo URL
+   */
+  @Transactional
+  public void updateProfile(
+      Authentication authentication,
+      String username,
+      String bio,
+      String profilePic) {
+
+    if (username == null || username.isBlank()) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Display name cannot be blank");
+    }
+
+    String trimmedUsername = username.strip();
+
+    if (trimmedUsername.length() > 100) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Display name cannot exceed 100 characters");
+    }
+
+    String trimmedBio =
+        bio == null || bio.isBlank()
+            ? null
+            : bio.strip();
+
+    if (trimmedBio != null && trimmedBio.length() > 250) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Bio cannot exceed 250 characters");
+    }
+
+    String normalizedProfilePic = normalizeProfilePictureUrl(profilePic);
+
+    User currentUser = requireUser(authentication);
+    currentUser.setUsername(trimmedUsername);
+    currentUser.setBio(trimmedBio);
+    currentUser.setProfilePic(normalizedProfilePic);
+
+    userRepository.save(currentUser);
+  }
+
+  /**
+   * Validates and normalizes a user-provided profile picture URL.
+   *
+   * @param profilePic the requested profile picture URL
+   * @return the validated URL, or null when no photo is requested
+   */
+  private String normalizeProfilePictureUrl(String profilePic) {
+    if (profilePic == null || profilePic.isBlank()) {
+      return null;
+    }
+
+    String trimmedProfilePic = profilePic.strip();
+
+    if (trimmedProfilePic.length() > 500) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Profile photo URL is too long");
+    }
+
+    try {
+      URI uri = URI.create(trimmedProfilePic);
+
+      boolean isHttps = "https".equalsIgnoreCase(uri.getScheme());
+      boolean hasHost = uri.getHost() != null;
+      boolean hasCredentials = uri.getUserInfo() != null;
+
+      if (!isHttps || !hasHost || hasCredentials) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "Profile photo URL must be a valid HTTPS URL");
+      }
+
+      return trimmedProfilePic;
+    } catch (IllegalArgumentException exception) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Profile photo URL must be valid");
     }
   }
 
