@@ -37,6 +37,7 @@ services:
 
   - type: web
     name: rate-my-duck-frontend
+    runtime: static
     plan: free
     rootDir: ./app
     buildCommand: npm ci && npx expo export --platform web
