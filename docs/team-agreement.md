@@ -27,9 +27,9 @@ The course deadline is the outer limit: PR open by **2:00 AM Thursday**, reviewe
 
 Everyone on the team adds their name and GitHub username in the PR that commits this file.
 
-| Name    | GitHub  |
-|---------|---------|
-| Paul C. | paulert |
-| Alyosha | Alyosha-ctrl |
-| Billy P.| BillyP2002  |
-|         |  |
+| Name        | GitHub                  |
+|-------------|-------------------------|
+| Paul C.     | paulert                 |
+| Alyosha     | Alyosha-ctrl            |
+| Billy P.    | BillyP2002              |
+| Victoria H. | vha4493 and vha4493-sys |

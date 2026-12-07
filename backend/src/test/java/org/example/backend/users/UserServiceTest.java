@@ -316,6 +316,162 @@ class UserServiceTest {
         verify(targetUser, never()).setAdmin(anyBoolean());
         verify(repository, never()).save(any(User.class));
     }
+    // ---------- Updating profiles ----------
+
+    @Test
+    void updateProfileAllowsRegularSignedInUser() {
+        User signedInUser = mockSignedInUser(false);
+
+        service.updateProfile(
+            signedInAuthentication(),
+            "New Duck Name",
+            "I love ducks.",
+            "https://example.com/profile.png"
+        );
+
+        verify(signedInUser).setUsername("New Duck Name");
+        verify(signedInUser).setBio("I love ducks.");
+        verify(signedInUser).setProfilePic(
+            "https://example.com/profile.png"
+        );
+        verify(repository).save(signedInUser);
+    }
+
+    @Test
+    void updateProfileTrimsEditableFields() {
+        User signedInUser = mockSignedInUser(false);
+
+        service.updateProfile(
+            signedInAuthentication(),
+            "  New Duck Name  ",
+            "  I love ducks.  ",
+            "  https://example.com/profile.png  "
+        );
+
+        verify(signedInUser).setUsername("New Duck Name");
+        verify(signedInUser).setBio("I love ducks.");
+        verify(signedInUser).setProfilePic(
+            "https://example.com/profile.png"
+        );
+        verify(repository).save(signedInUser);
+    }
+
+    @Test
+    void updateProfileAllowsBlankBioAndPhotoUrlToClearThoseFields() {
+        User signedInUser = mockSignedInUser(false);
+
+        service.updateProfile(
+            signedInAuthentication(),
+            "New Duck Name",
+            "   ",
+            "   "
+        );
+
+        verify(signedInUser).setUsername("New Duck Name");
+        verify(signedInUser).setBio(null);
+        verify(signedInUser).setProfilePic(null);
+        verify(repository).save(signedInUser);
+    }
+
+    @Test
+    void updateProfileRejectsBlankDisplayName() {
+        ResponseStatusException error = assertThrows(
+            ResponseStatusException.class,
+            () -> service.updateProfile(
+                signedInAuthentication(),
+                "   ",
+                "I love ducks.",
+                null
+            )
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void updateProfileRejectsDisplayNameOver100Characters() {
+        String tooLongName = "a".repeat(101);
+
+        ResponseStatusException error = assertThrows(
+            ResponseStatusException.class,
+            () -> service.updateProfile(
+                signedInAuthentication(),
+                tooLongName,
+                null,
+                null
+            )
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void updateProfileRejectsBioOver250Characters() {
+        String tooLongBio = "a".repeat(251);
+
+        ResponseStatusException error = assertThrows(
+            ResponseStatusException.class,
+            () -> service.updateProfile(
+                signedInAuthentication(),
+                "Duck Name",
+                tooLongBio,
+                null
+            )
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void updateProfileRejectsNonHttpsPhotoUrl() {
+        ResponseStatusException error = assertThrows(
+            ResponseStatusException.class,
+            () -> service.updateProfile(
+                signedInAuthentication(),
+                "Duck Name",
+                null,
+                "http://example.com/profile.png"
+            )
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void updateProfileRejectsMalformedPhotoUrl() {
+        ResponseStatusException error = assertThrows(
+            ResponseStatusException.class,
+            () -> service.updateProfile(
+                signedInAuthentication(),
+                "Duck Name",
+                null,
+                "not-a-url"
+            )
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void updateProfileRejectsAnonymousCaller() {
+        ResponseStatusException error = assertThrows(
+            ResponseStatusException.class,
+            () -> service.updateProfile(
+                null,
+                "New Duck Name",
+                "I love ducks.",
+                "https://example.com/profile.png"
+            )
+        );
+
+        assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
+        verifyNoInteractions(repository);
+    }
 
     // ---------- Creating users after provider verification ----------
 
