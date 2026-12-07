@@ -15,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 class DuckControllerTest {
+    private static final String DUCK_NAME = "Mallard";
+    private static final String DUCK_DESCRIPTION = "A mallard";
     private DuckService duckService;
     private DuckController controller;
 
@@ -23,14 +25,15 @@ class DuckControllerTest {
         duckService = mock(DuckService.class);
         controller = new DuckController(duckService);
 
-        var field = DuckController.class.getDeclaredField("duckService");
-        field.setAccessible(true);
-        field.set(controller, duckService);
+//        var field = DuckController.class.getDeclaredField("duckService");
+//        field.setAccessible(true);
+//        field.set(controller, duckService);
+        //12/7/26 - Victoria erases these bc the constructor alr passes the mock into the controller
     }
 
      @Test
     void getDuck_returnsDuckFromService() {
-        Duck expected = new Duck("Mallard", "duck.png", "A mallard", 7, 42);
+        Duck expected = new Duck(DUCK_NAME, "duck.png", DUCK_DESCRIPTION, 7, 42);
         expected.setDuckId(12);
         when(duckService.getDuck(12)).thenReturn(expected);
 
@@ -43,7 +46,7 @@ class DuckControllerTest {
     @Test
     void getAllDucksRanked_returnsRankedDucksFromService() {
         List<Duck> expected = List.of(
-            new Duck("Mallard", "mallard.png", "A mallard", 7, 42),
+            new Duck(DUCK_NAME, "mallard.png", DUCK_DESCRIPTION, 7, 42),
             new Duck("Pekin", "pekin.png", "A Pekin duck", 8, 35)
         );
         when(duckService.getAllDuckRanked()).thenReturn(expected);
@@ -56,8 +59,8 @@ class DuckControllerTest {
 
     @Test
     void createDuck_returnsCreatedResponse() {
-        PostDuckRequest request = new PostDuckRequest("Mallard", "duck.png", "A mallard", 7);
-        PostDuckResponse expected = new PostDuckResponse("Mallard", "A mallard", "duck.png", 7, 42);
+        PostDuckRequest request = new PostDuckRequest(DUCK_NAME, "duck.png", DUCK_DESCRIPTION, 7);
+        PostDuckResponse expected = new PostDuckResponse(DUCK_NAME, DUCK_DESCRIPTION, "duck.png", 7, 42);
         when(duckService.createDuck(request)).thenReturn(expected);
 
         ResponseEntity<PostDuckResponse> response = controller.createDuck(request);
