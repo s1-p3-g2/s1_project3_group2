@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import org.apache.logging.log4j.internal.annotation.SuppressFBWarnings;
 
 @Entity
 @Table(name = "comments")
@@ -67,10 +66,9 @@ public class CommentEntity {
    spotbugs WARNING: NM_METHOD_NAMING_CONVENTION
      doesnt like method Id()
   */
-  public Integer Id() {
-    return duckId;
-  }
-
+//12/7/26 - victoria removed the method public Interger Id because it a) gets rid of the pmd errors mentioned
+//          b) it also is redundant since you already have a getID method.. so it just doesnt rly make sense
+//          c) you don't have a field for the text body of the comment. why????
   public void setDuckId(Integer duckId) {
     this.duckId = duckId;
   }
