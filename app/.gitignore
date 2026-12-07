@@ -36,6 +36,11 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# Playwright output and saved E2E authentication state
+playwright-report/
+test-results/
+playwright/.auth/
+
 example
 
 # generated native folders

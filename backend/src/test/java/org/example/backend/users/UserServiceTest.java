@@ -1,26 +1,22 @@
 package org.example.backend.users;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
-import org.springframework.web.server.ResponseStatusException;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.server.ResponseStatusException;
+
 /**
- * @author Victoria Ha
- * @version 0.1.0
- * Description:  I mean it's a buncha tests.. not much to say or do there??
- * 12/3 - adds protections on promotion (you can't promote a user in the db that doesnt have an email)
+ * Tests user provisioning and database-backed administrator permissions.
  *
+ * @author Victoria Ha
+ * @version 0.2.0
  * @since 12/3/2026
  */
 class UserServiceTest {
@@ -39,7 +35,6 @@ class UserServiceTest {
     @Test
     void findUserReturnsMatchingUser() {
         User user = mock(User.class);
-
         when(repository.findById(1L)).thenReturn(Optional.of(user));
 
         User result = service.findUser(1L);
@@ -100,8 +95,8 @@ class UserServiceTest {
     }
 
     @Test
-    void getUsersRejectsUnauthenticatedOAuthToken() {
-        OAuth2AuthenticationToken authentication = signedInAuthentication();
+    void getUsersRejectsUnauthenticatedJwtToken() {
+        JwtAuthenticationToken authentication = signedInAuthentication();
         authentication.setAuthenticated(false);
 
         ResponseStatusException error = assertThrows(
@@ -115,15 +110,14 @@ class UserServiceTest {
 
     @Test
     void getUsersRejectsSignedInUserWithoutDatabaseRecord() {
-        when(repository.findByProviderAndAuthSub("github", "123"))
-            .thenReturn(Optional.empty());
+        when(repository.findById(1L)).thenReturn(Optional.empty());
 
         ResponseStatusException error = assertThrows(
             ResponseStatusException.class,
             () -> service.getUsers(signedInAuthentication())
         );
 
-        assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
         verify(repository, never()).findAll();
     }
 
@@ -178,7 +172,7 @@ class UserServiceTest {
 
         service.getUsers(signedInAuthentication());
 
-        // Simulate the user's admin access being revoked.
+        // The same JWT must not retain revoked administrator access.
         when(signedInUser.isAdmin()).thenReturn(false);
 
         ResponseStatusException error = assertThrows(
@@ -187,8 +181,7 @@ class UserServiceTest {
         );
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
-
-        // Only the first request should reach the list query.
+        verify(repository, times(2)).findById(1L);
         verify(repository, times(1)).findAll();
     }
 
@@ -217,14 +210,16 @@ class UserServiceTest {
         );
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
-        verify(repository, never()).findById(anyLong());
+
+        // Looking up the caller is required; looking up the target is forbidden.
+        verify(repository).findById(1L);
+        verify(repository, never()).findById(2L);
         verify(repository, never()).save(any(User.class));
     }
 
     @Test
     void changeAdminStatusPreventsRegularUserFromPromotingThemself() {
         User signedInUser = mockSignedInUser(false);
-        when(signedInUser.getUserId()).thenReturn(1L);
 
         ResponseStatusException error = assertThrows(
             ResponseStatusException.class,
@@ -292,7 +287,9 @@ class UserServiceTest {
 
         ResponseStatusException error = assertThrows(
             ResponseStatusException.class,
-            () -> service.changeAdminStatus(signedInAuthentication(), 2L, true)
+            () -> service.changeAdminStatus(
+                signedInAuthentication(), 2L, true
+            )
         );
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
@@ -310,19 +307,18 @@ class UserServiceTest {
 
         ResponseStatusException error = assertThrows(
             ResponseStatusException.class,
-            () -> service.changeAdminStatus(signedInAuthentication(), 2L, false)
+            () -> service.changeAdminStatus(
+                signedInAuthentication(), 2L, false
+            )
         );
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
         verify(targetUser, never()).setAdmin(anyBoolean());
         verify(repository, never()).save(any(User.class));
     }
-    // ---------- Creating users after OAuth login ----------
 
-    /*
-     * A first-time login creates and saves a user with the supplied
-     * provider identity and profile picture, an empty bio, and no admin access.
-     */
+    // ---------- Creating users after provider verification ----------
+
     @Test
     void findOrCreateUserSavesNewNonAdminUser() {
         when(repository.findByProviderAndAuthSub("google", "456"))
@@ -332,7 +328,6 @@ class UserServiceTest {
             "duck@example.com", "google"
         )).thenReturn(false);
 
-        // Simulate save returning the entity that was passed to it.
         when(repository.save(any(User.class)))
             .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -361,11 +356,6 @@ class UserServiceTest {
         verify(repository).save(result);
     }
 
-    /*
-     * A returning user keeps their existing profile and administrator status,
-     * even when the provider supplies different profile details.
-     * No replacement user is saved.
-     */
     @Test
     void findOrCreateUserPreservesExistingUser() {
         User existingUser = new User(
@@ -409,11 +399,6 @@ class UserServiceTest {
         verify(repository, never()).save(any(User.class));
     }
 
-    /*
-     * A GitHub user does not prevent creation of a Google user with the
-     * same provider-specific ID. Each provider has its own identity space.
-     * These accounts use different email addresses.
-     */
     @Test
     void findOrCreateUserSeparatesProvidersWithTheSameId() {
         User githubUser = new User(
@@ -457,14 +442,10 @@ class UserServiceTest {
         assertEquals("google-duck@example.com", googleResult.getEmail());
         assertFalse(googleResult.isAdmin());
 
-        // Only the new Google user should be saved.
         verify(repository, times(1)).save(any(User.class));
         verify(repository).save(googleResult);
     }
 
-    /*
-     * An email registered with GitHub cannot create a Google account.
-     */
     @Test
     void findOrCreateUserRejectsGoogleWhenEmailBelongsToGithub() {
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
@@ -483,9 +464,6 @@ class UserServiceTest {
         verify(repository, never()).save(any(User.class));
     }
 
-    /*
-     * The restriction also applies when Google was the original provider.
-     */
     @Test
     void findOrCreateUserRejectsGithubWhenEmailBelongsToGoogle() {
         when(repository.existsByEmailIgnoreCaseAndProviderNot(
@@ -504,9 +482,6 @@ class UserServiceTest {
         verify(repository, never()).save(any(User.class));
     }
 
-    /*
-     * An existing provider identity must not bypass the email conflict check.
-     */
     @Test
     void findOrCreateUserRejectsConflictEvenForExistingAccount() {
         User existingUser = new User(
@@ -536,9 +511,6 @@ class UserServiceTest {
         verify(repository, never()).save(any(User.class));
     }
 
-    /*
-     * Surrounding whitespace is removed before checking and saving the email.
-     */
     @Test
     void findOrCreateUserTrimsEmailBeforeCheckingAndSaving() {
         when(repository.findByProviderAndAuthSub("google", "456"))
@@ -558,9 +530,6 @@ class UserServiceTest {
         verify(repository).save(result);
     }
 
-    /*
-     * Without an email, the cross-provider restriction cannot be checked.
-     */
     @Test
     void findOrCreateUserRejectsMissingEmail() {
         ResponseStatusException error = assertThrows(
@@ -586,41 +555,30 @@ class UserServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
         verifyNoInteractions(repository);
     }
+
     // ---------- Shared test setup ----------
 
-    /*
-     * Makes the repository return a user for the signed-in
-     * GitHub identity, with the requested admin status.
+    /**
+     * Makes the repository return the caller identified by JWT subject "1".
      */
     private User mockSignedInUser(boolean admin) {
         User user = mock(User.class);
         when(user.isAdmin()).thenReturn(admin);
-
-        when(repository.findByProviderAndAuthSub("github", "123"))
-            .thenReturn(Optional.of(user));
+        when(repository.findById(1L)).thenReturn(Optional.of(user));
 
         return user;
     }
 
-    /*
-     * Creates a local test authentication object.
-     * No actual GitHub login or network request happens.
+    /**
+     * Creates an authenticated JWT identity for service unit tests.
+     * Token signature validation is tested separately in security tests.
      */
-    private OAuth2AuthenticationToken signedInAuthentication() {
-        var authorities = List.of(
-            new SimpleGrantedAuthority("OAUTH2_USER")
-        );
+    private JwtAuthenticationToken signedInAuthentication() {
+        Jwt jwt = Jwt.withTokenValue("unit-test-token")
+            .header("alg", "HS256")
+            .subject("1")
+            .build();
 
-        var principal = new DefaultOAuth2User(
-            authorities,
-            Map.of("id", "123"),
-            "id"
-        );
-
-        return new OAuth2AuthenticationToken(
-            principal,
-            authorities,
-            "github"
-        );
+        return new JwtAuthenticationToken(jwt, List.of());
     }
 }

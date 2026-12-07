@@ -1,0 +1,29 @@
+# Run with a separate project name so the E2E database volume is isolated:
+#   docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml up --build
+services:
+  db:
+    container_name: rate_duck_db_e2e
+    image: postgres:16-alpine
+    ports: !override []
+    volumes: !override
+      - postgres_data_e2e:/var/lib/postgresql/data
+      - ./docs/db/database.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
+      - ./docs/db/sample-data.sql:/docker-entrypoint-initdb.d/02-sample-data.sql:ro
+      - ./docs/db/e2e-data.sql:/docker-entrypoint-initdb.d/03-e2e-data.sql:ro
+
+  api:
+    container_name: rate_duck_e2e
+    environment:
+      SPRING_PROFILES_ACTIVE: e2e
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set for E2E}
+    ports: !override
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  postgres_data_e2e:

@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
-import java.util.Map;
 import org.example.backend.duck.Duck;
 import org.example.backend.duck.DuckRepository;
 import org.example.backend.users.User;
@@ -25,14 +24,13 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 @Testcontainers
 @SpringBootTest
@@ -104,13 +102,13 @@ class RatingIntegrationTest {
     SecurityContextHolder.clearContext();
   }
 
-  private OAuth2AuthenticationToken adminAuthentication() {
-    var authorities = List.of(new SimpleGrantedAuthority("OAUTH2_USER"));
-    var principal = new DefaultOAuth2User(
-        authorities,
-        Map.of("id", "rating-test-user"),
-        "id");
-    return new OAuth2AuthenticationToken(principal, authorities, "github");
+  private JwtAuthenticationToken adminAuthentication() {
+    Jwt jwt = Jwt.withTokenValue("rating-integration-test-token")
+        .header("alg", "HS256")
+        .subject(Integer.toString(userId))
+        .build();
+
+    return new JwtAuthenticationToken(jwt, List.of());
   }
 
   @Test

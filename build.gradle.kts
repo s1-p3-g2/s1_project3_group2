@@ -1,6 +1,8 @@
 //import com.github.gradle.node.npm.task.NpmTask
 import com.github.spotbugs.snom.Confidence
 import com.github.spotbugs.snom.Effort
+import java.security.SecureRandom
+import java.util.Base64
 
 plugins {
     java
@@ -43,12 +45,12 @@ repositories {
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-restclient")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
     runtimeOnly("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
-    testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-client-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
@@ -56,6 +58,7 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     runtimeOnly("com.h2database:h2")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
 
     spotbugs("com.github.spotbugs:spotbugs:4.9.3")
     spotbugsPlugins("com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0")
@@ -143,6 +146,79 @@ tasks.named("check") {
     dependsOn(tasks.spotbugsMain)
     dependsOn(tasks.checkstyleMain)
     dependsOn(openapiLint)
+}
+
+val e2eComposeFiles = listOf(
+    "-p", "rate-my-duck-e2e",
+    "-f", "compose.yaml",
+    "-f", "compose.e2e.yaml",
+)
+
+val e2eJwtSecret = System.getenv("JWT_SECRET") ?: run {
+    val bytes = ByteArray(32)
+    SecureRandom().nextBytes(bytes)
+    Base64.getEncoder().encodeToString(bytes)
+}
+
+val e2eEnv = tasks.register<Copy>("e2eEnv") {
+    description = "Creates the local E2E environment file when it is missing."
+    group = "verification"
+    from(".env.example")
+    into(projectDir)
+    rename { ".env" }
+    onlyIf { !file(".env").exists() }
+}
+
+// Must have docker open
+val e2eUp = tasks.register<Exec>("e2eUp") {
+    description = "Starts the isolated E2E API and database services."
+    group = "verification"
+    dependsOn(e2eEnv)
+    workingDir(projectDir)
+    environment("JWT_SECRET", e2eJwtSecret)
+    standardOutput = System.out
+    errorOutput = System.err
+    commandLine(listOf("docker", "compose") + e2eComposeFiles + listOf("up", "-d", "--build", "--wait"))
+}
+
+val e2eDown = tasks.register<Exec>("e2eDown") {
+    description = "Stops and removes the isolated E2E services and database volume."
+    group = "verification"
+    workingDir(projectDir)
+    isIgnoreExitValue = true
+    commandLine(listOf("docker", "compose") + e2eComposeFiles + listOf("down", "-v"))
+}
+
+val npmCommand = if (System.getProperty("os.name").lowercase().contains("windows")) {
+    "npm.cmd"
+} else {
+    "npm"
+}
+
+val e2eNpmInstall = tasks.register<Exec>("e2eNpmInstall") {
+    description = "Installs the frontend dependencies used by the E2E suite."
+    group = "verification"
+    dependsOn(e2eEnv)
+    onlyIf { !file("app/node_modules").exists() }
+    workingDir(file("app"))
+    commandLine(npmCommand, "ci")
+}
+
+val e2eBrowserInstall = tasks.register<Exec>("e2eBrowserInstall") {
+    description = "Installs the browsers used by the Playwright E2E suite."
+    group = "verification"
+    dependsOn(e2eUp, e2eNpmInstall)
+    workingDir(file("app"))
+    commandLine(npmCommand, "exec", "playwright", "--", "install", "chromium", "firefox", "webkit")
+}
+
+tasks.register<Exec>("e2e") {
+    description = "Starts the E2E stack and runs the Playwright browser tests."
+    group = "verification"
+    dependsOn(e2eBrowserInstall)
+    finalizedBy(e2eDown)
+    workingDir(file("app"))
+    commandLine(npmCommand, "run", "test-playwright", "--", "--reporter=line")
 }
 
 
