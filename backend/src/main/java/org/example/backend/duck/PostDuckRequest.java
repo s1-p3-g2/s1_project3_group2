@@ -7,6 +7,5 @@ package org.example.backend.duck;
 public record PostDuckRequest(
     String name,
     String imageLink,
-    String description,
-    int creatorId
+    String description
 ) {}

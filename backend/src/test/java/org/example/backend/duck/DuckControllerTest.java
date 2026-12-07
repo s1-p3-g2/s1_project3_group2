@@ -10,18 +10,24 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
+
 import java.util.List;
 import static org.mockito.Mockito.verify;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 
 //It would be eye aching to pick out them all individually 
 @SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class DuckControllerTest {
     private DuckService duckService;
     private DuckController controller;
+    
+    @Mock
+    private Authentication auth;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -62,11 +68,11 @@ class DuckControllerTest {
 
     @Test
     void createDuck_returnsCreatedResponse() {
-        PostDuckRequest request = new PostDuckRequest("Mallard", "duck.png", "A mallard", 7);
+        PostDuckRequest request = new PostDuckRequest("Mallard", "duck.png", "A mallard");
         PostDuckResponse expected = new PostDuckResponse("Mallard", "A mallard", "duck.png", 7, 42);
-        when(duckService.createDuck(request)).thenReturn(expected);
+        when(duckService.createDuck(request, auth)).thenReturn(expected);
 
-        ResponseEntity<PostDuckResponse> response = controller.createDuck(request);
+        ResponseEntity<PostDuckResponse> response = controller.createDuck(request, auth);
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertEquals(expected, response.getBody());
