@@ -2,6 +2,8 @@ package org.example.backend;
 
 import jakarta.servlet.DispatcherType;
 import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -71,18 +73,20 @@ public class SecurityConfig {
   }
 
   /**
-   * Allows cross-origin requests from the local Expo frontend.
+   * Allows cross-origin requests from the configured Expo frontend origins.
    *
-   * <p>Credentials are disabled because authentication uses an Authorization
-   * header instead of a browser session cookie.
+   * <p>Local development defaults to http://localhost:8081. Deployed
+   * environments can set APP_ALLOWED_ORIGINS to a comma-separated list.
    *
+   * @param allowedOrigins the frontend origins allowed to call the API
    * @return the CORS configuration applied to all routes
    */
   @Bean
-  CorsConfigurationSource corsConfigurationSource() {
+  CorsConfigurationSource corsConfigurationSource(
+      @Value("${APP_ALLOWED_ORIGINS:http://localhost:8081}") List<String> allowedOrigins) {
     CorsConfiguration config = new CorsConfiguration();
 
-    config.setAllowedOrigins(List.of("http://localhost:8081"));
+    config.setAllowedOrigins(allowedOrigins);
     config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
     config.setAllowCredentials(false);
