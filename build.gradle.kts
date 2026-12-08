@@ -63,7 +63,7 @@ dependencies {
     runtimeOnly("com.h2database:h2")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
 
-    spotbugs("com.github.spotbugs:spotbugs:4.9.3")
+    spotbugs("com.github.spotbugs:spotbugs:4.10.5")
     spotbugsPlugins("com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0")
     compileOnly("com.github.spotbugs:spotbugs-annotations:4.10.5")
 }
