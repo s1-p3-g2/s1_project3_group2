@@ -159,6 +159,9 @@ export default function LeaderboardScreen() {
                     <View style={styles.header}>
                         <Text style={styles.title}>Duck Leaderboard</Text>
                         <Pressable
+                            // accessibility stuff here for testing purposes
+                            accessibilityRole="button"
+                            accessibilityLabel="Create Duck"
                             style={styles.createButton}
                             onPress={() => setShowCreateModal(true)}
                         >
@@ -168,7 +171,12 @@ export default function LeaderboardScreen() {
                 }
                 ListEmptyComponent={<Text style={styles.statusText}>No ducks have been rated yet.</Text>}
                 renderItem={({ item, index }) => (
-                    <View style={styles.card}>
+                    <View
+                        // accessibility stuff here for testing purposes
+                        accessibilityRole="article"
+                        accessibilityLabel={`${item.name}, ${item.ratingScore ?? 0} points`}
+                        style={styles.card}
+                    >
                         <Text style={styles.rank}>#{index + 1}</Text>
                         {item.imageLink ? (
                             <Image source={{ uri: item.imageLink }} style={styles.image} />
