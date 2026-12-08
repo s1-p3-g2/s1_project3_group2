@@ -9,6 +9,26 @@ on:
       - main
 
 jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Scan repository for secrets
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -93,9 +113,5 @@ jobs:
       - name: Generate ephemeral test JWT secret
         run: echo "JWT_SECRET=$(openssl rand -base64 32 | tr -d '\n')" >> "$GITHUB_ENV"
 
-      - name: Run tests
-        run: ./gradlew test
-
-      # TODO, replace run tests when everyone's static analysis is clean
-#      - name: Run Overall Check
-#        run: ./gradlew check
+      - name: Run Gradle check
+        run: ./gradlew check

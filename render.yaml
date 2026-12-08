@@ -1,3 +1,6 @@
+previews:
+  generation: off
+
 services:
   - type: web
     name: rate-my-duck-api
@@ -31,3 +34,25 @@ services:
 
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+
+  - type: web
+    name: rate-my-duck-frontend
+    runtime: static
+    rootDir: ./app
+    buildCommand: npm ci && npx expo export --platform web
+    staticPublishPath: ./dist
+
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+    envVars:
+      - key: EXPO_PUBLIC_API_URL
+        sync: false
+
+      - key: EXPO_PUBLIC_GITHUB_CLIENT_ID
+        sync: false
+
+      - key: EXPO_PUBLIC_GOOGLE_CLIENT_ID
+        sync: false
