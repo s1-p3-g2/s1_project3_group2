@@ -79,12 +79,6 @@ export default function LeaderboardScreen() {
             return;
         }
 
-        const parsedCreatorId = Number(creatorId);
-        if (!Number.isInteger(parsedCreatorId)) {
-            Alert.alert('Invalid creator ID', 'Creator ID must be a whole number.');
-            return;
-        }
-
         setCreating(true);
         try {
             const response = await fetch(`${API_BASE_URL}/api/v1/ducks`, {
@@ -95,8 +89,7 @@ export default function LeaderboardScreen() {
                 body: JSON.stringify({
                     name: duckName.trim(),
                     image_link: imageLink.trim(),
-                    description: description.trim(),
-                    creator_id: parsedCreatorId,
+                    description: description.trim()
                 }),
             });
 
@@ -240,13 +233,6 @@ export default function LeaderboardScreen() {
                                 onChangeText={setDescription}
                                 multiline
                                 textAlignVertical="top"
-                            />
-                            <TextInput
-                                style={styles.input}
-                                placeholder="Creator ID"
-                                value={creatorId}
-                                onChangeText={setCreatorId}
-                                keyboardType="number-pad"
                             />
 
                             <View style={styles.modalActions}>

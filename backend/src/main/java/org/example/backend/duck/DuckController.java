@@ -7,6 +7,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,8 +24,8 @@ public class DuckController {
     }
 
     @PostMapping("api/v1/ducks")
-        public ResponseEntity<PostDuckResponse> createDuck(@RequestBody PostDuckRequest pdr){
-            PostDuckResponse createdDuck = duckService.createDuck(pdr);
+        public ResponseEntity<PostDuckResponse> createDuck(@RequestBody PostDuckRequest pdr, Authentication auth){
+            PostDuckResponse createdDuck = duckService.createDuck(pdr, auth);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(createdDuck);
             

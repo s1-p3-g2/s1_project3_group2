@@ -9,11 +9,20 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+
+import org.example.backend.users.User;
+import org.example.backend.users.UserRepository;
+import org.example.backend.users.UserService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.security.core.Authentication;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 
 class DuckServiceTest {
 
@@ -24,11 +33,23 @@ class DuckServiceTest {
 
     private DuckService service;
     private DuckRepository duckRepository;
+    private UserService userService;
+    private UserRepository userRepository;
+    private Authentication auth;
 
     @BeforeEach
     void setUp() {
         duckRepository = mock(DuckRepository.class);
-        service = new DuckService(duckRepository);
+        userRepository = mock(UserRepository.class);
+        auth = mock(Authentication.class);
+        userService = mock(UserService.class);
+        service = new DuckService(duckRepository, userService);
+    }
+
+    @AfterEach
+    void tearDown() {
+        reset(duckRepository);
+        reset(userRepository);
     }
 
     @Test
@@ -78,12 +99,16 @@ class DuckServiceTest {
     @Test
     void createDuck_rejectsBlankNameWithoutCallingRepository() {
         PostDuckRequest request = new PostDuckRequest(
-            "  ", DUCK_IMAGE, DUCK_DESCRIPTION, 1
+            "  ", DUCK_IMAGE, DUCK_DESCRIPTION
         );
+
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn((long)1);
+        when(userService.requireUser(auth)).thenReturn(user);
 
         IllegalArgumentException error = assertThrows(
             IllegalArgumentException.class,
-            () -> service.createDuck(request)
+            () -> service.createDuck(request, auth)
         );
 
         assertEquals("Fields must not be blank", error.getMessage());
@@ -93,12 +118,16 @@ class DuckServiceTest {
     @Test
     void createDuck_rejectsBlankImageLinkWithoutCallingRepository() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, "\t", DUCK_DESCRIPTION, 1
+            DUCK_NAME, "\t", DUCK_DESCRIPTION
         );
+
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn((long)1);
+        when(userService.requireUser(auth)).thenReturn(user);
 
         IllegalArgumentException error = assertThrows(
             IllegalArgumentException.class,
-            () -> service.createDuck(request)
+            () -> service.createDuck(request, auth)
         );
 
         assertEquals("Fields must not be blank", error.getMessage());
@@ -108,12 +137,16 @@ class DuckServiceTest {
     @Test
     void createDuck_rejectsBlankDescriptionWithoutCallingRepository() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, DUCK_IMAGE, "", 1
+            DUCK_NAME, "\t", DUCK_DESCRIPTION
         );
+
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn((long)1);
+        when(userService.requireUser(auth)).thenReturn(user);
 
         IllegalArgumentException error = assertThrows(
             IllegalArgumentException.class,
-            () -> service.createDuck(request)
+            () -> service.createDuck(request, auth)
         );
 
         assertEquals("Fields must not be blank", error.getMessage());
@@ -123,7 +156,7 @@ class DuckServiceTest {
     @Test
     void createDuck_savesDuckWithRequestValuesAndInitialRating() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1
+            DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION
         );
         Duck savedDuck = new Duck(
             DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1, 0
@@ -131,7 +164,11 @@ class DuckServiceTest {
         savedDuck.setDuckId(42);
         when(duckRepository.save(any(Duck.class))).thenReturn(savedDuck);
 
-        service.createDuck(request);
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn((long)1);
+        when(userService.requireUser(auth)).thenReturn(user);
+
+        service.createDuck(request, auth);
 
         ArgumentCaptor<Duck> duckCaptor = ArgumentCaptor.forClass(Duck.class);
         verify(duckRepository).save(duckCaptor.capture());
@@ -147,7 +184,7 @@ class DuckServiceTest {
     @Test
     void createDuck_returnsResponseMappedFromSavedDuck() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1
+            DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION
         );
         Duck savedDuck = new Duck(
             DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1, 0
@@ -155,7 +192,11 @@ class DuckServiceTest {
         savedDuck.setDuckId(42);
         when(duckRepository.save(any(Duck.class))).thenReturn(savedDuck);
 
-        PostDuckResponse actual = service.createDuck(request);
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn((long)1);
+        when(userService.requireUser(auth)).thenReturn(user);
+
+        PostDuckResponse actual = service.createDuck(request, auth);
 
         PostDuckResponse expected = new PostDuckResponse(
             DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1, 42
@@ -167,15 +208,19 @@ class DuckServiceTest {
     @Test
     void createDuck_propagatesRepositoryFailure() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, DUCK_IMAGE, DUCK_DESCRIPTION, 1
+            DUCK_NAME, DUCK_IMAGE, DUCK_DESCRIPTION
         );
         DataAccessException repositoryError =
             new DataAccessException("save failed") {};
         when(duckRepository.save(any(Duck.class))).thenThrow(repositoryError);
 
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn((long)1);
+        when(userService.requireUser(auth)).thenReturn(user);
+
         DataAccessException actual = assertThrows(
             DataAccessException.class,
-            () -> service.createDuck(request)
+            () -> service.createDuck(request, auth)
         );
 
         assertEquals(repositoryError, actual);

@@ -5,14 +5,18 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 /**
- * @author Azrael
- * @version 0.1.0
- * Description: how you get ducks for the leaderboard
- * @since 11/18/2026
- */
+* The jpa repository for accessing the ducks table.
+*
+*/
+//For some reason despite having a preceding line it can't detect that there is one
+//Additionally the line that
+@SuppressWarnings("javadoc.RequireEmptyLineBeforeBlockTagGroupCheck")
 @Repository
 public interface DuckRepository extends JpaRepository<Duck, Integer> {
-
-    //All ducks in order
-    List<Duck> findAllByOrderByRatingScoreDesc();
+  /**
+  * finds all the ducks and then sorts them by rank descending.
+  * 
+  * @return {@link List} of {@link Duck} 
+  */
+  List<Duck> findAllByOrderByRatingScoreDesc();
 }

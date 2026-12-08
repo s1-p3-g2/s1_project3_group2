@@ -656,6 +656,70 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/ducks:
+    post:
+      tags: [ User, Ducks ]
+      operationId: 'createDuck'
+      security:
+        - bearerAuth: []
+      summary: 'Add a duck with a default rating of 0'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostDuckRequest'
+      responses:
+        '201':
+          description: Duck created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostDuckResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/ducks/{duckId}:
+    get:
+      tags: [ User, Ducks ]
+      operationId: 'getDuck'
+      security:
+        - bearerAuth: []
+      summary: "get a single ducks details"
+      parameters:
+        - $ref: '#/components/parameters/DuckId'
+      responses:
+        '200':
+          description: a duck object
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ducks'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/ducks/allRanked:
+    get:
+      tags: [ User, Ducks ]
+      operationId: 'getAllDuckRanked'
+      security: 
+        - bearerAuth: []
+      summary: "Get all the ducks in the database ranked by score order descending"
+      responses: 
+        '200':
+            description: a list of all ducks in a specific order.
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/Ducks'
+        '401':
+            $ref: '#/components/responses/Unauthorized'
 
 components:
   securitySchemes:
@@ -926,7 +990,7 @@ components:
 
     Ducks:
       type: object
-      required: [ duckId, name, imageLink, description, creatorId, ratingScore, position ]
+      required: [ duckId, name, imageLink, description, creatorId, ratingScore]
       properties:
         duckId:
           type: integer
@@ -951,11 +1015,12 @@ components:
           format: int64
           example: 132
           description: The current difference between positive and negative ratings.
-        position:
-          type: integer
-          format: int64
-          example: 1
-          description: The position of the duck in the list of all ducks.
+
+    PostDuckRequest:
+      type: object
+    
+    PostDuckResponse:
+      type: object
 
     User:
       type: object
@@ -1094,7 +1159,7 @@ components:
 
     Role: # Represents DB enum
       type: string
-      enum: [ USER, CULLER, CURATOR, ADMIN ]
+      enum: [ USER, ADMIN ]
 
     Problem:
       description: RFC 9457 Problem Details for operations that reference this schema.

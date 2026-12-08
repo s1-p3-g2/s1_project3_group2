@@ -1,10 +1,13 @@
 package org.example.backend.duck;
 
+/**
+   * The retrieved information from posting a duck.
+   *
+   */
 public record PostDuckResponse(
     String name,
-    String image_link,
+    String imageLink,
     String description,
-    int creator_id,
-    int duck_id
-) 
-{}
+    int creatorId,
+    int duckId
+) {}
