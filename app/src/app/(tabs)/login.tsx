@@ -38,11 +38,15 @@ type Provider = 'github' | 'google';
 /**
  * Confirms that an application JWT identifies a stored account.
  */
-async function getSignedInEmail(token: string): Promise<string> {
+async function getSignedInEmail(
+    token: string,
+    signal: AbortSignal,
+): Promise<string> {
     const response = await fetch(`${BACKEND_URL}/api/me`, {
         headers: { Authorization: `Bearer ${token}` },
         credentials: 'omit',
         redirect: 'error',
+        signal,
     });
 
     if (!response.ok) {
@@ -159,14 +163,20 @@ export default function LoginScreen() {
         let active = true;
 
         async function restoreLogin() {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10_000);
+
             try {
-                const token = await getAccessToken();
+                const token = getAccessToken();
 
                 if (!active || !token) {
                     return;
                 }
 
-                const verifiedEmail = await getSignedInEmail(token);
+                const verifiedEmail = await getSignedInEmail(
+                    token,
+                    controller.signal,
+                );
 
                 if (active) {
                     setEmail(verifiedEmail);
@@ -179,10 +189,14 @@ export default function LoginScreen() {
                     setErrorMessage('Your saved login could not be verified. Sign in again.');
                 }
             } finally {
+                clearTimeout(timeoutId);
+
                 if (active) {
                     setCheckingLogin(false);
                 }
             }
+
+            return () => controller.abort();
         }
 
         void restoreLogin();
