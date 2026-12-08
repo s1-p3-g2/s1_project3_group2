@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
 import { getAccessToken, setAccessToken } from '@/services/auth';
+import { signInWithGoogleIdToken } from '@/services/google-signin';
 
 const colors = Colors.light;
 
@@ -118,6 +119,38 @@ async function exchangeCode(
     return body.access_token;
 }
 
+async function exchangeGoogleIdToken(idToken: string): Promise<string> {
+    const response = await fetch(`${BACKEND_URL}/auth/google`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        credentials: 'omit',
+        redirect: 'error',
+        body: JSON.stringify({ idToken }),
+    });
+
+    if (!response.ok) {
+        if (response.status === 403) {
+            throw new Error('A verified Google email is required.');
+        }
+
+        throw new Error('Could not complete Google sign-in. Please try again.');
+    }
+
+    const body = await response.json();
+
+    if (
+        typeof body.access_token !== 'string' ||
+        !body.access_token ||
+        body.token_type !== 'Bearer'
+    ) {
+        throw new Error('The backend did not return a valid login token.');
+    }
+
+    return body.access_token;
+}
+
 /**
  * Displays provider login buttons and completes the web OAuth flow.
  */
@@ -193,12 +226,32 @@ export default function LoginScreen() {
     }, []);
 
     async function loginWith(provider: Provider) {
-        if (Platform.OS !== 'web') {
-            setErrorMessage('Android sign-in configuration is still being added.');
+        if (loginInProgress.current || checkingLogin) {
             return;
         }
 
-        if (loginInProgress.current || checkingLogin) {
+        if (Platform.OS !== 'web' && provider === 'google') {
+            loginInProgress.current = true;
+            setCheckingLogin(true);
+            setErrorMessage(null);
+
+            try {
+                const googleIdToken = await signInWithGoogleIdToken();
+                const token = await exchangeGoogleIdToken(googleIdToken);
+                const verifiedEmail = await getSignedInEmail(token);
+
+                await setAccessToken(token);
+                setEmail(verifiedEmail);
+                router.replace('/');
+            } catch (error: unknown) {
+                setErrorMessage(
+                    error instanceof Error ? error.message : 'Please sign in again.'
+                );
+            } finally {
+                loginInProgress.current = false;
+                setCheckingLogin(false);
+            }
+
             return;
         }
 
@@ -254,7 +307,8 @@ export default function LoginScreen() {
         }
     }
 
-    const webLoginAvailable = Platform.OS === 'web';
+    const githubLoginAvailable = Boolean(GITHUB_CLIENT_ID);
+    const googleLoginAvailable = Boolean(GOOGLE_CLIENT_ID);
 
     return (
         <View style={styles.container}>
@@ -279,15 +333,16 @@ export default function LoginScreen() {
                     </Text>
                 )}
 
-                {webLoginAvailable && (!GITHUB_CLIENT_ID || !GOOGLE_CLIENT_ID) && (
+                {Platform.OS === 'web' && (!GITHUB_CLIENT_ID || !GOOGLE_CLIENT_ID) && (
                     <Text style={styles.description}>
                         Configure the public OAuth client IDs to enable both providers.
                     </Text>
                 )}
 
-                {!webLoginAvailable && (
+                {Platform.OS !== 'web' && (
                     <Text style={styles.description}>
-                        Android sign-in configuration is still being added.
+                        Android sign-in uses the installed provider configuration and a
+                        development build.
                     </Text>
                 )}
             </View>
@@ -297,14 +352,14 @@ export default function LoginScreen() {
                     <Pressable
                         accessibilityRole="button"
                         disabled={
-                            checkingLogin || !githubRequest || !webLoginAvailable
+                            checkingLogin || !githubRequest || !githubLoginAvailable
                         }
                         onPress={() => void loginWith('github')}
                         style={({ pressed }) => [
                             styles.button,
                             styles.githubButton,
                             pressed && styles.pressed,
-                            (checkingLogin || !githubRequest || !webLoginAvailable)
+                            (checkingLogin || !githubRequest || !githubLoginAvailable)
                             && styles.disabled,
                         ]}
                     >
@@ -314,14 +369,14 @@ export default function LoginScreen() {
                     <Pressable
                         accessibilityRole="button"
                         disabled={
-                            checkingLogin || !googleRequest || !webLoginAvailable
+                            checkingLogin || !googleRequest || !googleLoginAvailable
                         }
                         onPress={() => void loginWith('google')}
                         style={({ pressed }) => [
                             styles.button,
                             styles.googleButton,
                             pressed && styles.pressed,
-                            (checkingLogin || !googleRequest || !webLoginAvailable)
+                            (checkingLogin || !googleRequest || !googleLoginAvailable)
                             && styles.disabled,
                         ]}
                     >

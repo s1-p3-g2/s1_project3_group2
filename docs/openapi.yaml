@@ -111,23 +111,18 @@ paths:
   /auth/google:
     post:
       tags: [Unregistered]
-      operationId: exchangeGoogleCode
-      summary: Exchange a Google web authorization code for an app JWT
+      operationId: exchangeGoogle
+      summary: Exchange Google web code or native ID token for an app JWT
       description: |
-        Expo starts Google web authorization using S256 PKCE and the openid,
-        profile, and email scopes. After validating the callback state, Expo
-        sends the code, original verifier, and exact redirect URI here.
-        The redirect URI must match the backend allowlist and provider setup.
-        The backend exchanges the code using its server-only web client secret.
-        It verifies the Google ID-token signature, issuer, audience, expiration,
-        authorized party when applicable, subject, and verified email.
+        Web clients send the authorization code, original PKCE verifier, and
+        exact redirect URI. Android clients send the provider-signed ID token
+        returned by native Google Sign-In. The backend verifies the Google
+        identity and email before issuing an app JWT.
         It finds or creates the application user and issues an app JWT.
         An email already registered through GitHub is rejected with 409.
-        This operation currently accepts web authorization codes only.
-        Native Google ID-token login is not implemented by this contract.
       security: []
       requestBody:
-        $ref: '#/components/requestBodies/OAuthCodeExchange'
+        $ref: '#/components/requestBodies/GoogleAuthExchange'
       responses:
         '200':
           $ref: '#/components/responses/OAuthTokenIssued'
@@ -793,6 +788,23 @@ components:
             code: provider-authorization-code
             codeVerifier: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
             redirectUri: http://localhost:8081/auth
+    GoogleAuthExchange:
+      required: true
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/OAuthCodeRequest'
+              - $ref: '#/components/schemas/GoogleIdTokenRequest'
+          examples:
+            web:
+              value:
+                code: provider-authorization-code
+                codeVerifier: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                redirectUri: http://localhost:8081/auth
+            android:
+              value:
+                idToken: provider-signed-google-id-token
 
   schemas:
     OAuthCodeRequest:
@@ -817,6 +829,15 @@ components:
           format: uri
           description: Exact URI used for authorization; must be in the provider-specific backend allowlist.
           example: http://localhost:8081/auth
+    GoogleIdTokenRequest:
+      type: object
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+          minLength: 1
+          writeOnly: true
+          description: Provider-signed Google ID token returned by native Android sign-in.
     OAuthError:
       type: object
       description: |

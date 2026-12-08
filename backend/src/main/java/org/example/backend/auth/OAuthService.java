@@ -216,6 +216,33 @@ public class OAuthService {
           HttpStatus.UNAUTHORIZED, "Unexpected Google authorized party");
     }
 
+    return issueGoogleIdentity(identity);
+  }
+
+  /**
+   * Verifies a Google native ID token and issues an application JWT.
+   *
+   * @param idToken the ID token returned by native Google Sign-In
+   * @return the application's signed access token
+   */
+  public String exchangeGoogleIdToken(String idToken) {
+    if (idToken == null || idToken.isBlank()) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Google ID token is required");
+    }
+
+    Jwt identity;
+    try {
+      identity = googleDecoder.decode(idToken);
+    } catch (JwtException exception) {
+      throw new ResponseStatusException(
+          HttpStatus.UNAUTHORIZED, "Google identity verification failed");
+    }
+
+    return issueGoogleIdentity(identity);
+  }
+
+  private String issueGoogleIdentity(Jwt identity) {
     String providerUserId = identity.getSubject();
     if (providerUserId == null || providerUserId.isBlank()) {
       throw new ResponseStatusException(
