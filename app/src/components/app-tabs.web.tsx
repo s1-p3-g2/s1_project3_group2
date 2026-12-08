@@ -6,7 +6,6 @@ import {
   TabTrigger,
   TabSlot,
   TabTriggerSlotProps,
-  TabListProps,
 } from 'expo-router/ui';
 import { Pressable, View, StyleSheet } from 'react-native';
 
@@ -24,19 +23,13 @@ export default function AppTabs() {
   return (
       <Tabs>
         <TabSlot style={styles.tabSlot} />
-        <TabList asChild>
-          <CustomTabList>
-            <TabTrigger name="explore" href="/explore" asChild>
-              <TabButton>Explore</TabButton>
-            </TabTrigger>
-            <TabTrigger name="index" href={'/' as any} asChild>
-              <TabButton>Home</TabButton>
-            </TabTrigger>
-            <TabTrigger name="ratings" href="/ratings" asChild>
-              <TabButton>Ratings</TabButton>
-            </TabTrigger>
-          </CustomTabList>
+        <TabList style={{display: 'none'}}>
+          <TabTrigger name="explore" href="/explore" />
+          <TabTrigger name="index" href="/" />
+          <TabTrigger name="ratings" href="/ratings" />
+          <TabTrigger name="login" href="/login" />
         </TabList>
+        <CustomTabList />
       </Tabs>
   );
 }
@@ -55,7 +48,7 @@ export function TabButton({ children, isFocused, ref: _ref, ...props }: TabTrigg
   );
 }
 
-export function CustomTabList(props: TabListProps) {
+export function CustomTabList() {
   const pathname = usePathname();
   const [access, setAccess] = useState<NavAccess>(null);
   const previousToken = useRef<string | null>(null);
@@ -108,7 +101,7 @@ export function CustomTabList(props: TabListProps) {
   }, [pathname]);
 
   return (
-      <View {...props} style={styles.tabListContainer}>
+      <View style={styles.tabListContainer}>
         <ThemedView type="backgroundElement" style={styles.innerContainer}>
           <ThemedText type="smallBold" style={styles.brandText}>
             Expo Starter
@@ -126,10 +119,18 @@ export function CustomTabList(props: TabListProps) {
               </Pressable>
           )}
 
-          {props.children}
+          <TabTrigger name="explore" asChild>
+            <TabButton>Explore</TabButton>
+          </TabTrigger>
+          <TabTrigger name="index" asChild>
+            <TabButton>Home</TabButton>
+          </TabTrigger>
+          <TabTrigger name="ratings" asChild>
+            <TabButton>Ratings</TabButton>
+          </TabTrigger>
 
           {access === null && (
-            <TabTrigger name="login" href="/login" asChild>
+            <TabTrigger name="login" asChild>
               <TabButton>Login</TabButton>
             </TabTrigger>
           )}
