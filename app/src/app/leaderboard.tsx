@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import {
     ActivityIndicator,
     Alert,
@@ -168,7 +169,17 @@ export default function LeaderboardScreen() {
                 }
                 ListEmptyComponent={<Text style={styles.statusText}>No ducks have been rated yet.</Text>}
                 renderItem={({ item, index }) => (
-                    <View style={styles.card}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`View ${item.name} and its comments`}
+                        onPress={() =>
+                            router.push({
+                                pathname: '/duck/[duckId]',
+                                params: { duckId: String(item.duckId) },
+                            })
+                        }
+                        style={styles.card}
+                    >
                         <Text style={styles.rank}>#{index + 1}</Text>
                         {item.imageLink ? (
                             <Image source={{ uri: item.imageLink }} style={styles.image} />
@@ -178,13 +189,15 @@ export default function LeaderboardScreen() {
                             </View>
                         )}
                         <View style={styles.details}>
-                            <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
+                            <Text style={styles.name} numberOfLines={1}>
+                                {item.name}
+                            </Text>
                             <Text style={styles.description}>
                                 {item.description || 'No description provided.'}
                             </Text>
                             <Text style={styles.score}>{item.ratingScore ?? 0} points</Text>
                         </View>
-                    </View>
+                    </Pressable>
                 )}
             />
 
@@ -441,4 +454,3 @@ const styles = StyleSheet.create({
         opacity: 0.65,
     },
 });
-
