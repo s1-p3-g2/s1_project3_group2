@@ -25,6 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class UserService {
 
   private final UserRepository userRepository;
+  private static final int MAX_USERNAME_LENGTH = 100;
+  private static final int MAX_PROFILE_PIC_URL_LENGTH = 500;
 
   /**
    * Creates the service with the user repository.
@@ -145,7 +147,7 @@ public class UserService {
 
     String trimmedUsername = username.strip();
 
-    if (trimmedUsername.length() > 100) {
+    if (trimmedUsername.length() > MAX_USERNAME_LENGTH) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST,
           "Display name cannot exceed 100 characters");
@@ -185,7 +187,7 @@ public class UserService {
 
     String trimmedProfilePic = profilePic.strip();
 
-    if (trimmedProfilePic.length() > 500) {
+    if (trimmedProfilePic.length() > MAX_PROFILE_PIC_URL_LENGTH) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST,
           "Profile photo URL is too long");

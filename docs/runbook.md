@@ -1,24 +1,110 @@
 # Rate My Duck runbook
 
-This runbook is for a fresh local checkout. Commands are shown for PowerShell and bash unless a shell is called out.
+This runbook covers production operations first. Local-development instructions
+are at the end.
 
-## Prerequisites
+## Production
 
-- Docker Desktop with Docker Compose v2
-- Node.js 22.13.0 or newer and npm
-- A browser for the Expo web client
-- Optional: Google and/or GitHub OAuth applications for testing sign-in
+Production is the Render Docker service `rate-my-duck-api`, built from
+[`Dockerfile`](../Dockerfile) and configured by [`render.yaml`](../render.yaml).
+Its health check is `/actuator/health`.
 
-Java 21 is only needed when running the backend directly with Gradle. The recommended path uses the Dockerfile.
+### Deploy a release
 
-## First-time setup
+1. Confirm the commit is merged to `main` and CI passes.
+2. Create a new immutable GitHub Release tag, such as `v1.2.3`.
+3. In Render, choose **Manual Deploy** for `rate-my-duck-api` and deploy that
+   exact tag or commit.
+4. Watch the deployment logs, then verify:
 
-From the repository root, create the ignored environment file:
+   ```bash
+   curl --fail --silent --show-error \
+     https://<production-api-host>/actuator/health
+   ```
 
-```powershell
-Copy-Item .env.example .env
+   Expected response: HTTP `200` and `{"status":"UP"}`. Health details are
+   hidden by `management.endpoint.health.show-details=never`. Also run a
+   representative read-only API request before announcing the release.
+
+### Roll back
+
+Deploy the previous known-good GitHub Release tag or commit through Render's
+**Manual Deploy** menu. Confirm deployment logs, `/actuator/health`, and a
+read-only API request. Record the failed release and rollback. If the release
+changed the database schema, involve the database owner first; this project has
+no automatic database migration rollback.
+
+### Rotate secrets
+
+Change production secrets only in Render **Environment**, then restart/redeploy
+and verify health and a database-backed request.
+
+- `JWT_SECRET`: invalidates existing JWTs; users must sign in again.
+- `DATABASE_URL`: update the complete JDBC URL after rotating database access.
+- `GITHUB_CLIENT_SECRET` / `GOOGLE_CLIENT_SECRET`: rotate in the provider
+  console first, then update Render and test sign-in.
+
+Never commit or log these values. If exposed, revoke them at the provider or
+database first.
+
+### Logs and request lookup
+
+- API logs: Render service **Logs** for `rate-my-duck-api`.
+- Database logs: managed PostgreSQL resource **Logs**.
+- Search by UTC timestamp, method, path, status, and any Render/client request
+  ID.
+
+This application currently does not generate an `X-Request-ID` or correlation
+ID in its logs. If no edge/client request ID exists, use the timestamp, method,
+and path. Do not copy tokens or credentials into tickets.
+
+### Database outage
+
+If PostgreSQL is unavailable during startup, Spring Boot cannot start and
+Render keeps the deployment unhealthy. If it fails after startup, affected
+requests return a server-side 5xx; users may see a generic frontend error or
+an edge 502/503. The app does not show a custom database-outage page.
+
+Operator response:
+
+1. Check `/actuator/health`, the Render deployment timeline, API logs, and
+   database logs.
+2. Look for database restarts, authentication failures, connection exhaustion,
+   storage, or capacity problems.
+3. Wait if the database is restarting. If the database is healthy but the API
+   cannot reconnect, restart/redeploy the API once.
+4. Verify health and a database-backed read-only request.
+5. Preserve UTC timestamps and redacted logs. Escalate before destructive
+   database actions.
+
+## Local development only
+
+### Setup and start
+
+Prerequisites: Docker Desktop with Compose v2, Node.js 22.13.0+, npm, and a
+browser. Java 21 is only needed for direct Gradle runs.
+
+```bash
+cp .env.example .env
+docker compose up --build
 ```
-Create a separate `app/.env` for frontend configuration:
+
+Compose starts PostgreSQL as `db`, initializes the schema and sample data, and
+starts the API as `api`. Verify locally:
+
+```bash
+docker compose ps
+curl --fail http://localhost:8080/actuator/health
+curl http://localhost:8080/api/v1/ratings/rank/1
+```
+
+The local health response should be `{"status":"UP"}`. The API is on port
+`8080`; PostgreSQL is on port `5432`. The API connects to Compose service
+`db`, not `localhost`.
+
+### Expo client and OAuth
+
+Create `app/.env`:
 
 ```dotenv
 EXPO_PUBLIC_API_URL=http://localhost:8080
@@ -26,35 +112,7 @@ EXPO_PUBLIC_GITHUB_CLIENT_ID=your-github-client-id
 EXPO_PUBLIC_GOOGLE_CLIENT_ID=your-google-web-client-id
 ```
 
-Use the same client IDs as the backend. Client IDs are public; client secrets, JWT signing keys, and database credentials must stay in backend configuration. Keep both `.env` files uncommitted. Restart Expo after changing `app/.env`.
-
-Note if you have problems with npm do not run npm audit fix --force
-it will cause the entire library to be unusable.
-
-The Expo development server displays options for opening the app:
-
-The example file contains safe local database values and placeholder OAuth values. Do not replace `.env` with credentials from source control or commit it.
-
-## Start the backend and database
-
-```bash
-docker compose up --build
-```
-
-Compose starts PostgreSQL as `db`, waits for its health check, initializes the schema, loads sample data, and then starts the Spring Boot API as `api`.
-
-Verify the services from another terminal:
-
-```bash
-docker compose ps
-curl http://localhost:8080/api/v1/ratings/rank/1
-```
-
-The API is on port `8080`. The database is exposed on port `5432` for local inspection, but the API connects to the Compose service name `db`, not `localhost`.
-
-## Start the Expo client
-
-Keep Compose running, open a second terminal, and run:
+Then run:
 
 ```bash
 cd app
@@ -62,71 +120,30 @@ npm ci
 npm run web
 ```
 
-Open the URL printed by Expo, normally [http://localhost:8081](http://localhost:8081). Routes include `/ratings`, `/leaderboard`, and `/login`.
+Expo normally opens `http://localhost:8081`. For OAuth, register
+`http://localhost:8081/auth` with the provider, keep secrets only in the root
+`.env`, and restart the API and Expo after configuration changes. The active
+exchange endpoints are `POST /auth/github` and `POST /auth/google`.
 
-OAuth currently supports Expo web. Native SecureStore token storage is implemented, but Android provider sign-in and development-build configuration remain unfinished. The backend CORS and default OAuth callback settings target `http://localhost:8081`; deployment requires matching origins and registered callbacks.
-
-## Test OAuth sign-in
-
-To enable real provider sign-in:
-
-1. Use the existing Google Web application client and GitHub OAuth application.
-2. Put their client IDs and secrets in the root `.env`, supplied to the backend.
-3. Put only the matching public client IDs in `app/.env`.
-4. Register `http://localhost:8081/auth` as the callback URL in both provider consoles.
-5. Restart the backend and Expo after configuration changes.
-6. Confirm the backend is running on port `8080`, then open `http://localhost:8081/login`.
-7. Select a provider, complete authorization in the popup, and confirm the app signs you in.
-
-Expo generates the PKCE challenge and handles the provider callback. It sends the authorization code, original verifier, and redirect URI to `POST /auth/github` or `POST /auth/google`. The API verifies the provider identity and email, finds or creates the user, and returns its own short-lived JWT. Protected requests use `Authorization: Bearer <app JWT>`.
-
-The old `/oauth2/authorization/{provider}`, `/login/oauth2/code/{provider}`, and `/api/auth/token` flow is no longer used.
-
-GitHub requires a verified primary email; Google requires a verified email. An email already registered through the other provider returns `409 Conflict`, and the login screen names the provider to use. Use different verified emails to test successful login with both providers.
-
-Sign out through Settings. This removes the app token from client storage; it does not sign out of the provider or revoke a copied JWT before expiration.
-
-If the login buttons are disabled, check the names and location of `app/.env` and restart Expo. If login reports “Failed to fetch,” inspect the browser Network panel and confirm the backend is running.
-
-Placeholder credentials will not authenticate. Never commit client secrets, JWT signing keys, or database credentials.
-## Stop, reset, and rebuild
-
-Stop containers while keeping the database volume:
+### Stop, reset, and troubleshoot
 
 ```bash
-docker compose down
+docker compose down       # stop; keep local data
+docker compose down -v    # reset local database and seed data
+docker compose up --build # rebuild
+docker compose logs -f api
+docker compose logs -f db
 ```
 
-Stop containers and delete the local database volume, causing schema and sample data to be recreated next time:
+- Missing `.env`: run `cp .env.example .env` from the repository root.
+- API cannot connect to PostgreSQL: inspect both logs, then reset with
+  `docker compose down -v` if needed.
+- Busy ports: stop the conflicting process or change `POSTGRES_PORT` in `.env`.
+- `401`/`403`: authenticate; the ranking endpoint is a public smoke test.
+- OAuth failure: check credentials, callback URLs, and restart both services.
+- Direct backend tests require Java 21, PostgreSQL, and the required
+  OAuth/JWT environment variables:
 
-```bash
-docker compose down -v
-```
-
-Rebuild after backend or Dockerfile changes:
-
-```bash
-docker compose up --build
-```
-
-The initialization SQL runs only when PostgreSQL starts with an empty data directory. Use `docker compose down -v` when you need a clean schema and seed data.
-
-## Troubleshooting
-
-- `env file ... .env not found`: copy `.env.example` to `.env` from the repository root.
-- API exits while connecting to PostgreSQL: inspect `docker compose logs db api`; Compose should wait for the database health check, and a reset may be needed with `docker compose down -v`.
-- Port `5432`, `8080`, or `8081` is busy: stop the conflicting process or change `POSTGRES_PORT` in `.env` (the API and Expo ports are currently fixed in the project configuration).
-- API returns `401` or `403`: most protected routes require OAuth/JWT authentication. The public ranking endpoint is a useful smoke test.
-- OAuth fails: confirm provider credentials, callback URLs, the `.env` values, and that the API was restarted after changing them.
-- A physical device cannot reach the API: replace `localhost` with the host machine's LAN IP in the frontend API client and check the firewall.
-- To inspect container output, use `docker compose logs -f api` or `docker compose logs -f db`.
-
-## Direct backend development
-
-For contributors with Java 21 installed:
-
-```bash
-./gradlew test
-```
-
-The direct Gradle application still needs a PostgreSQL `DATABASE_URL` and the OAuth/JWT environment variables. Using Compose is the least surprising local development setup.
+  ```bash
+  ./gradlew test
+  ```

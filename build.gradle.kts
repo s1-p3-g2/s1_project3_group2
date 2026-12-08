@@ -3,6 +3,8 @@ import com.github.spotbugs.snom.Confidence
 import com.github.spotbugs.snom.Effort
 import java.security.SecureRandom
 import java.util.Base64
+import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     java
@@ -12,6 +14,7 @@ plugins {
     id("com.github.spotbugs") version "6.5.13"        // Java Static Analysis
     checkstyle                                        // Java Static Analysis
     id("com.github.node-gradle.node") version "7.1.0" // Typescript/Javascript Static Analysis
+    jacoco                                              // Java test coverage
 }
 
 group = "org.example"
@@ -67,6 +70,95 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+jacoco {
+    toolVersion = "0.8.13"
+}
+
+// Full production-code report, including comments.
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+        html.outputLocation.set(
+            layout.buildDirectory.dir("reports/jacoco/full/html")
+        )
+    }
+}
+
+// Full production-code coverage: warn below 70%, without failing.
+val jacocoFullCoverageWarning =
+    tasks.register<JacocoCoverageVerification>("jacocoFullCoverageWarning") {
+        group = "verification"
+        description = "Checks full coverage and warns below 70%."
+
+        dependsOn(tasks.jacocoTestReport)
+        executionData(tasks.test.get())
+        sourceSets(sourceSets.main.get())
+
+        violationRules {
+            isFailOnViolation = false
+
+            rule {
+                element = "BUNDLE"
+
+                limit {
+                    counter = "LINE"
+                    value = "COVEREDRATIO"
+                    minimum = "0.70".toBigDecimal()
+                }
+            }
+        }
+    }
+
+val serviceCoverageClasses = sourceSets.main.map { main ->
+    main.output.classesDirs.asFileTree.matching {
+        exclude("org/example/backend/comments/**")
+    }
+}
+
+// Report for service coverage excluding comments.
+val jacocoServiceTestReport =
+    tasks.register<JacocoReport>("jacocoServiceTestReport") {
+        group = "verification"
+        description = "Reports service coverage excluding comments."
+
+        dependsOn(tasks.test)
+        executionData(tasks.test.get())
+        sourceDirectories.setFrom(sourceSets.main.get().allJava.srcDirs)
+        classDirectories.setFrom(serviceCoverageClasses)
+
+        reports {
+            xml.required.set(true)
+            html.required.set(true)
+            html.outputLocation.set(
+                layout.buildDirectory.dir("reports/jacoco/services/html")
+            )
+        }
+    }
+
+// Enforced gate: remaining services must reach 70% combined coverage.
+tasks.jacocoTestCoverageVerification {
+    dependsOn(jacocoServiceTestReport)
+
+    classDirectories.setFrom(serviceCoverageClasses)
+
+    violationRules {
+        isFailOnViolation = true
+
+        rule {
+            element = "BUNDLE"
+
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.70".toBigDecimal()
+            }
+        }
+    }
 }
 sourceSets {
     main {
@@ -142,6 +234,8 @@ val openapiLint = tasks.register<Exec>("openapiLint") {
 }
 
 tasks.named("check") {
+    dependsOn(jacocoFullCoverageWarning)
+    dependsOn(tasks.jacocoTestCoverageVerification)
     dependsOn(tasks.pmdMain)
     dependsOn(tasks.spotbugsMain)
     dependsOn(tasks.checkstyleMain)

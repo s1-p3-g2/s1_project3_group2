@@ -36,6 +36,7 @@ public class JwtTokenService {
   private final String issuer;
   private final String audience;
   private final Duration ttl;
+  private static final int MIN_SIGNING_KEY_BYTES = 32;
 
   /**
    * Creates the signer using the application's JWT settings.
@@ -51,7 +52,7 @@ public class JwtTokenService {
       @Value("${app.jwt.audience}") String audience,
       @Value("${app.jwt.ttl}") Duration ttl) {
     byte[] keyBytes = Base64.getDecoder().decode(secret);
-    if (keyBytes.length < 32) {
+    if (keyBytes.length < MIN_SIGNING_KEY_BYTES) {
       throw new IllegalArgumentException("JWT_SECRET must decode to at least 32 bytes");
     }
 

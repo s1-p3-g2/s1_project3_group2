@@ -57,6 +57,8 @@ class SecurityConfigTest {
 
   private static final String CODE_VERIFIER = "a".repeat(43);
   private static final String REDIRECT_URI = "http://localhost:8081/auth";
+  private static final String CURRENT_USER_ENDPOINT = "/api/me";
+  private static final String BEARER_TOKEN_TYPE = "Bearer";
 
   private static final String VALID_REQUEST = """
       {
@@ -83,7 +85,7 @@ class SecurityConfigTest {
     mockMvc.perform(get("/api/me"))
         .andExpect(status().isUnauthorized())
         .andExpect(header().string(
-            HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
+            HttpHeaders.WWW_AUTHENTICATE, startsWith(BEARER_TOKEN_TYPE)))
         .andExpect(header().doesNotExist(HttpHeaders.LOCATION))
         .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
         .andExpect(result ->
@@ -94,11 +96,11 @@ class SecurityConfigTest {
 
   @Test
   void invalidBearerTokenReturns401AndBearerChallenge() throws Exception {
-    mockMvc.perform(get("/api/me")
+    mockMvc.perform(get(CURRENT_USER_ENDPOINT)
             .header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token"))
         .andExpect(status().isUnauthorized())
         .andExpect(header().string(
-            HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
+            HttpHeaders.WWW_AUTHENTICATE, startsWith(BEARER_TOKEN_TYPE)))
         .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
 
     verifyNoInteractions(userRepository);
@@ -117,7 +119,7 @@ class SecurityConfigTest {
 
     String token = jwtTokenService.issueToken(42L);
 
-    mockMvc.perform(get("/api/me")
+    mockMvc.perform(get(CURRENT_USER_ENDPOINT)
             .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.authenticated").value(true))
@@ -145,10 +147,10 @@ class SecurityConfigTest {
         HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
         context);
 
-    mockMvc.perform(get("/api/me").session(session))
+    mockMvc.perform(get(CURRENT_USER_ENDPOINT).session(session))
         .andExpect(status().isUnauthorized())
         .andExpect(header().string(
-            HttpHeaders.WWW_AUTHENTICATE, startsWith("Bearer")))
+            HttpHeaders.WWW_AUTHENTICATE, startsWith(BEARER_TOKEN_TYPE)))
         .andExpect(header().doesNotExist(HttpHeaders.LOCATION));
 
     verifyNoInteractions(userRepository);
@@ -165,7 +167,7 @@ class SecurityConfigTest {
             .content(VALID_REQUEST))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.access_token").value("github-app-jwt"))
-        .andExpect(jsonPath("$.token_type").value("Bearer"))
+        .andExpect(jsonPath("$.token_type").value(BEARER_TOKEN_TYPE))
         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
         .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
         .andExpect(result ->
@@ -185,7 +187,7 @@ class SecurityConfigTest {
             .content(VALID_REQUEST))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.access_token").value("google-app-jwt"))
-        .andExpect(jsonPath("$.token_type").value("Bearer"))
+        .andExpect(jsonPath("$.token_type").value(BEARER_TOKEN_TYPE))
         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
         .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
         .andExpect(result ->
