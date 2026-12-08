@@ -30,27 +30,13 @@ Authentication and administrator authorization are tested in:
 - [SecurityConfigTest](../backend/src/test/java/org/example/backend/SecurityConfigTest.java)
 - [UserServiceTest](../backend/src/test/java/org/example/backend/users/UserServiceTest.java#L203-L314)
 
-There is not yet an explicit ownership/IDOR integration test proving that user
-A cannot read, update, or delete user B's rating. The existing rating
-integration test uses an administrator principal and disables Spring Security
-filters with `@AutoConfigureMockMvc(addFilters = false)`:
 
-- [RatingIntegrationTest](../backend/src/test/java/org/example/backend/rating/RatingIntegrationTest.java#L1-L20)
+Rest assured ownership is tested in:
 
-### What to do next
-
-Add a Testcontainers or REST Assured test that:
-
-1. Creates users A and B and a rating owned by B.
-2. Authenticates as A.
-3. Calls every user-owned read, update, and delete route using B's resource
-   identifiers.
-4. Expects `403` or `404` and verifies the database row is unchanged.
-5. Repeats the check for comments and any other resource with an owner.
-
-Keep administrator tests separate: an administrator may access moderation
-routes, but ordinary users must never gain that access by changing a path
-parameter.
+- [RatingRestAssuredTest](../backend/src/test/java/org/example/backend/restAssured/RatingRestAssuredTest.java)
+- [CommentRestAssuredTest](../backend/src/test/java/org/example/backend/restAssured/CommentRestAssuredTest.java)
+- [DuckRestAssuredTest](../backend/src/test/java/org/example/backend/restAssured/DuckRestAssuredTest.java)
+- [UserRestAssuredTest](../backend/src/test/java/org/example/backend/restAssured/UserRestAssuredTest.java)
 
 ## 2. Token theft or replay
 
@@ -173,6 +159,12 @@ targets, promotion, demotion, and invalid target email state:
 
 - [UserServiceTest administrator authorization](../backend/src/test/java/org/example/backend/users/UserServiceTest.java#L203-L314)
 - [UserControllerTest HTTP authorization responses](../backend/src/test/java/org/example/backend/users/UserControllerTest.java#L101-L143)
+
+REST Assured/Testcontainers coverage has also been added for comments and
+ducks:
+
+- [CommentRestAssuredTest](../backend/src/test/java/org/example/backend/comments/CommentRestAssuredTest.java)
+- [DuckRestAssuredTest](../backend/src/test/java/org/example/backend/duck/DuckRestAssuredTest.java)
 
 ### Remaining gap
 

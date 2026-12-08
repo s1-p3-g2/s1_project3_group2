@@ -63,9 +63,14 @@ dependencies {
     runtimeOnly("com.h2database:h2")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
 
+    // Static Analysis
     spotbugs("com.github.spotbugs:spotbugs:4.9.3")
     spotbugsPlugins("com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0")
     compileOnly("com.github.spotbugs:spotbugs-annotations:4.10.5")
+
+    // Rest assured testing
+    testImplementation("io.rest-assured:rest-assured:7.0.0")
+    testImplementation("io.rest-assured:json-path-gpath:7.0.0")
 }
 
 tasks.withType<Test> {
