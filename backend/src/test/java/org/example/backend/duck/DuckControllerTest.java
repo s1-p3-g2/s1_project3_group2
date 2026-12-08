@@ -68,7 +68,7 @@ class DuckControllerTest {
 
     @Test
     void createDuck_returnsCreatedResponse() {
-        PostDuckRequest request = new PostDuckRequest(DUCK_NAME, "duck.png", DUCK_DESCRIPTION, 7);
+        PostDuckRequest request = new PostDuckRequest(DUCK_NAME, "duck.png", DUCK_DESCRIPTION);
         PostDuckResponse expected = new PostDuckResponse(DUCK_NAME, DUCK_DESCRIPTION, "duck.png", 7, 42);
         when(duckService.createDuck(request, auth)).thenReturn(expected);
 

@@ -99,7 +99,7 @@ class DuckServiceTest {
     @Test
     void createDuck_rejectsBlankNameWithoutCallingRepository() {
         PostDuckRequest request = new PostDuckRequest(
-            "  ", DUCK_IMAGE, DUCK_DESCRIPTION, 1
+            "  ", DUCK_IMAGE, DUCK_DESCRIPTION
         );
 
         User user = mock(User.class);
@@ -118,7 +118,7 @@ class DuckServiceTest {
     @Test
     void createDuck_rejectsBlankImageLinkWithoutCallingRepository() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, "\t", DUCK_DESCRIPTION, 1
+            DUCK_NAME, "\t", DUCK_DESCRIPTION
         );
 
         User user = mock(User.class);
@@ -137,7 +137,7 @@ class DuckServiceTest {
     @Test
     void createDuck_rejectsBlankDescriptionWithoutCallingRepository() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, "\t", DUCK_DESCRIPTION, 1
+            DUCK_NAME, "\t", DUCK_DESCRIPTION
         );
 
         User user = mock(User.class);
@@ -156,7 +156,7 @@ class DuckServiceTest {
     @Test
     void createDuck_savesDuckWithRequestValuesAndInitialRating() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1
+            DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION
         );
         Duck savedDuck = new Duck(
             DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1, 0
@@ -184,7 +184,7 @@ class DuckServiceTest {
     @Test
     void createDuck_returnsResponseMappedFromSavedDuck() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1
+            DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION
         );
         Duck savedDuck = new Duck(
             DUCK_NAME, DUCK_IMAGE, FRIENDLY_DESCRIPTION, 1, 0
@@ -208,7 +208,7 @@ class DuckServiceTest {
     @Test
     void createDuck_propagatesRepositoryFailure() {
         PostDuckRequest request = new PostDuckRequest(
-            DUCK_NAME, DUCK_IMAGE, DUCK_DESCRIPTION, 1
+            DUCK_NAME, DUCK_IMAGE, DUCK_DESCRIPTION
         );
         DataAccessException repositoryError =
             new DataAccessException("save failed") {};
