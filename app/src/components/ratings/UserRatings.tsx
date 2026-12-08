@@ -11,7 +11,7 @@ import {
 } from '@/services/ratings-api';
 import {RadioGroup} from '@/components/CustomRadioSelect';
 import {RatingResponseCard} from './RatingResponseCard';
-import {RatingsText, RatingsView, ratingsStyles} from './ratings-theme';
+import {RatingsText, RatingsView, ratingsColors, ratingsStyles} from './ratings-theme';
 
 type RatingChoice = 'true' | 'false';
 
@@ -152,8 +152,8 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#477B9E',
-    backgroundColor: '#173A59',
+    borderColor: ratingsColors.border,
+    backgroundColor: ratingsColors.surfaceRaised,
     gap: 12,
   },
 });
