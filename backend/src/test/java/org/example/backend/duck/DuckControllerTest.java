@@ -2,33 +2,42 @@ package org.example.backend.duck;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
+
 import java.util.List;
 import static org.mockito.Mockito.verify;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 
 class DuckControllerTest {
     private static final String DUCK_NAME = "Mallard";
     private static final String DUCK_DESCRIPTION = "A mallard";
     private DuckService duckService;
     private DuckController controller;
+    
+    @Mock
+    private Authentication auth;
 
     @BeforeEach
     void setUp() throws Exception {
         duckService = mock(DuckService.class);
         controller = new DuckController(duckService);
+    }
 
-//        var field = DuckController.class.getDeclaredField("duckService");
-//        field.setAccessible(true);
-//        field.set(controller, duckService);
-        //12/7/26 - Victoria erases these bc the constructor alr passes the mock into the controller
+    @AfterEach
+    void tearDown() {
+        reset(duckService);
     }
 
      @Test
@@ -59,11 +68,11 @@ class DuckControllerTest {
 
     @Test
     void createDuck_returnsCreatedResponse() {
-        PostDuckRequest request = new PostDuckRequest(DUCK_NAME, "duck.png", DUCK_DESCRIPTION, 7);
+        PostDuckRequest request = new PostDuckRequest(DUCK_NAME, "duck.png", DUCK_DESCRIPTION);
         PostDuckResponse expected = new PostDuckResponse(DUCK_NAME, DUCK_DESCRIPTION, "duck.png", 7, 42);
-        when(duckService.createDuck(request)).thenReturn(expected);
+        when(duckService.createDuck(request, auth)).thenReturn(expected);
 
-        ResponseEntity<PostDuckResponse> response = controller.createDuck(request);
+        ResponseEntity<PostDuckResponse> response = controller.createDuck(request, auth);
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertEquals(expected, response.getBody());
