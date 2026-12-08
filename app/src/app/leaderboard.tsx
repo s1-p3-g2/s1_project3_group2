@@ -19,6 +19,7 @@ import {
 
 import { Colors } from '@/constants/theme';
 import React from "react";
+import {getAccessToken} from "@/services/auth";
 
 // Set this to the URL where the Spring Boot backend is running.
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
@@ -86,10 +87,12 @@ export default function LeaderboardScreen() {
 
         setCreating(true);
         try {
+            const token = getAccessToken();
             const response = await fetch(`${API_BASE_URL}/api/v1/ducks`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    ...(token ? {Authorization: `Bearer ${token}`} : {}),
                 },
                 body: JSON.stringify({
                     name: duckName.trim(),
@@ -246,13 +249,18 @@ export default function LeaderboardScreen() {
 
                             <View style={styles.modalActions}>
                                 <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Cancel"
                                     style={styles.cancelButton}
                                     onPress={() => setShowCreateModal(false)}
                                     disabled={creating}
                                 >
                                     <Text style={styles.cancelButtonText}>Cancel</Text>
                                 </Pressable>
+
                                 <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Create"
                                     style={[styles.submitButton, creating && styles.disabledButton]}
                                     onPress={() => void createDuck()}
                                     disabled={creating}
