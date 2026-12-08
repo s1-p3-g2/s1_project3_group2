@@ -1,9 +1,19 @@
+import { usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { getAccessToken } from '@/services/auth';
 
 export default function AppTabs() {
+  const pathname = usePathname();
+  const [loggedIn, setLoggedIn] = useState(() => getAccessToken() !== null);
+
+  useEffect(() => {
+    setLoggedIn(getAccessToken() !== null);
+  }, [pathname]);
+
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
@@ -36,13 +46,15 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="login">
-        <NativeTabs.Trigger.Label>Login</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
+      {!loggedIn && (
+        <NativeTabs.Trigger name="login">
+          <NativeTabs.Trigger.Label>Login</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            src={require('@/assets/images/tabIcons/home.png')}
+            renderingMode="template"
+          />
+        </NativeTabs.Trigger>
+      )}
     </NativeTabs>
   );
 }
