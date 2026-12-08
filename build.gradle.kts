@@ -11,7 +11,7 @@ plugins {
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     pmd                                               // Java Static Analysis
-    id("com.github.spotbugs") version "6.5.13"        // Java Static Analysis
+    id("com.github.spotbugs") version "6.5.15"        // Java Static Analysis
     checkstyle                                        // Java Static Analysis
     id("com.github.node-gradle.node") version "7.1.0" // Typescript/Javascript Static Analysis
     jacoco                                              // Java test coverage
