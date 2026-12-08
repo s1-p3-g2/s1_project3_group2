@@ -26,6 +26,13 @@ export default function HomeScreen() {
         const controller = new AbortController();
 
         async function checkSignIn() {
+          let timedOut = false;
+
+          const timeoutId = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+          }, 10_000);
+
           try {
             const response = await fetch(`${API_BASE_URL}/api/me`, {
               headers: { Authorization: `Bearer ${token}` },
@@ -39,22 +46,26 @@ export default function HomeScreen() {
               return;
             }
 
-              if (response.status === 401) {
-                  await setAccessToken(null);
+            if (response.status === 401) {
+              await setAccessToken(null);
 
-                  if (controller.signal.aborted || getAccessToken() !== null) {
-                      return;
-                  }
-
-                  router.replace('/login');
-                  return;
+              if (getAccessToken() !== null) {
+                return;
               }
+
+              router.replace('/login');
+              return;
+            }
 
             setStatus(response.ok ? 'ready' : 'error');
           } catch {
-            if (!controller.signal.aborted) {
+            // Abort caused by component cleanup is normal.
+            // A timeout should show the error state.
+            if (!controller.signal.aborted || timedOut) {
               setStatus('error');
             }
+          } finally {
+            clearTimeout(timeoutId);
           }
         }
 
