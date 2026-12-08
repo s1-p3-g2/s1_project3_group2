@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const isCI = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
@@ -10,7 +12,7 @@ export default defineConfig({
 
   use: {
     baseURL: 'http://localhost:8081',
-    trace: 'retain-on-failure',
+    trace: isCI ? 'on-first-retry' : 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
@@ -18,7 +20,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run e2e:web',
     url: 'http://localhost:8081',
-    reuseExistingServer: true,
+    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === 'true',
     timeout: 120_000,
   },
 
