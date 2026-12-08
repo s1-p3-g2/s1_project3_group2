@@ -42,7 +42,6 @@ export default function LeaderboardScreen() {
     const [duckName, setDuckName] = useState('');
     const [imageLink, setImageLink] = useState('');
     const [description, setDescription] = useState('');
-    const [creatorId, setCreatorId] = useState('');
 
     const fetchDucks = useCallback(async (isRefresh = false) => {
         if (isRefresh) {
@@ -74,7 +73,7 @@ export default function LeaderboardScreen() {
     }, []);
 
     const createDuck = async () => {
-        if (!duckName.trim() || !imageLink.trim() || !description.trim() || !creatorId.trim()) {
+        if (!duckName.trim() || !imageLink.trim() || !description.trim()) {
             Alert.alert('Missing information', 'Please complete every field.');
             return;
         }
@@ -90,7 +89,7 @@ export default function LeaderboardScreen() {
                 },
                 body: JSON.stringify({
                     name: duckName.trim(),
-                    image_link: imageLink.trim(),
+                    imageLink: imageLink.trim(),
                     description: description.trim()
                 }),
             });
@@ -103,7 +102,6 @@ export default function LeaderboardScreen() {
             setDuckName('');
             setImageLink('');
             setDescription('');
-            setCreatorId('');
             setShowCreateModal(false);
             await fetchDucks();
         } catch (requestError) {

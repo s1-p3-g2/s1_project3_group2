@@ -66,8 +66,6 @@ test('leaderboard loads seeded data', async ({page, request}) => {
 });
 
 test('creates a unique duck through the UI and verifies persistence', async ({page, request}) => {
-  const token = await tokenFor(request);
-  const profile = await profileFor(request, token);
   const duckName = uniqueValue('E2E Duck');
   const description = uniqueValue('Created by');
 
@@ -76,8 +74,6 @@ test('creates a unique duck through the UI and verifies persistence', async ({pa
   await page.getByPlaceholder('Duck name').fill(duckName);
   await page.getByPlaceholder('Image URL').fill('https://example.com/e2e-duck.jpg');
   await page.getByPlaceholder('Description').fill(description);
-  await page.getByPlaceholder('Creator ID').fill(String(profile.userId));
-
   const createResponsePromise = page.waitForResponse(response =>
     response.url().endsWith('/api/v1/ducks') && response.request().method() === 'POST',
   );
@@ -94,19 +90,17 @@ test('creates a unique duck through the UI and verifies persistence', async ({pa
 
 test('creates, reads, updates, and deletes a rating as the signed-in user', async ({request}) => {
   const token = await tokenFor(request);
-  const profile = await profileFor(request, token);
   const headers = {Authorization: `Bearer ${token}`};
   const duckResponse = await request.post(`${apiUrl}/api/v1/ducks`, {
     headers: {...headers, 'Content-Type': 'application/json'},
     data: {
       name: uniqueValue('Rating Duck'),
-      image_link: 'https://example.com/rating-duck.jpg',
+      imageLink: 'https://example.com/rating-duck.jpg',
       description: uniqueValue('Rating target'),
-      creator_id: profile.userId,
     },
   });
   expect(duckResponse.status()).toBe(201);
-  const duckId = (await duckResponse.json()).duck_id as number;
+  const {duckId} = await duckResponse.json();
 
   const created = await request.post(`${apiUrl}/api/v1/ratings/me/${duckId}`, {
     headers: {...headers, 'Content-Type': 'application/json'}, data: true,
@@ -128,6 +122,57 @@ test('creates, reads, updates, and deletes a rating as the signed-in user', asyn
   expect(deleted.status()).toBe(204);
   const missing = await request.get(`${apiUrl}/api/v1/ratings/me/${duckId}`, {headers});
   expect(missing.status()).toBe(404);
+});
+
+test('user rating dropdowns show only relevant ducks', async ({page, request}) => {
+  const token = await tokenFor(request);
+  const headers = {Authorization: `Bearer ${token}`};
+
+  async function createDuck(name: string) {
+    const response = await request.post(`${apiUrl}/api/v1/ducks`, {
+      headers: {...headers, 'Content-Type': 'application/json'},
+      data: {
+        name,
+        imageLink: 'https://example.com/user-rating-filter.jpg',
+        description: uniqueValue('Dropdown filter target'),
+      },
+    });
+    expect(response.status()).toBe(201);
+    return (await response.json()).duckId as number;
+  }
+
+  const ratedDuckName = uniqueValue('Rated dropdown duck');
+  const unratedDuckName = uniqueValue('Unrated dropdown duck');
+  const ratedDuckId = await createDuck(ratedDuckName);
+  const unratedDuckId = await createDuck(unratedDuckName);
+
+  const ratingResponse = await request.post(`${apiUrl}/api/v1/ratings/me/${ratedDuckId}`, {
+    headers: {...headers, 'Content-Type': 'application/json'},
+    data: true,
+  });
+  expect(ratingResponse.status()).toBe(201);
+
+  await page.goto('/ratings', {waitUntil: 'domcontentloaded'});
+  await expect(page.getByText('My Ratings', {exact: true})).toBeVisible();
+
+  async function expectOptions(
+    buttonName: string,
+    includedDuckId: number,
+    excludedDuckId: number,
+  ) {
+    await page.getByRole('button', {name: buttonName}).click();
+    const dialog = page.locator(`[role="dialog"][aria-label="${buttonName} options"]`);
+    const option = (duckId: number) => dialog.locator(`[data-testid="rating-option-${duckId}"]:visible`);
+    await expect(dialog).toBeVisible();
+    await expect(option(includedDuckId)).toBeVisible();
+    await expect(option(excludedDuckId)).toHaveCount(0);
+    await option(includedDuckId).click();
+  }
+
+  await expectOptions('Get my rating duck', ratedDuckId, unratedDuckId);
+  await expectOptions('Create my rating duck', unratedDuckId, ratedDuckId);
+  await expectOptions('Update my rating duck', ratedDuckId, unratedDuckId);
+  await expectOptions('Delete my rating duck', ratedDuckId, unratedDuckId);
 });
 
 test('rejects invalid rating ids and values', async ({request}) => {

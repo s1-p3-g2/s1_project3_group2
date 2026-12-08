@@ -39,6 +39,7 @@ export function RatingSelect({
   const selectableOptions = groups?.flatMap((group) => group.options) ?? options;
   const selected = selectableOptions.find((option) => option.value === value);
   const disabled = loading || selectableOptions.length === 0;
+  const menuTitle = accessibilityLabel ?? label;
 
   return (
     <View style={styles.field}>
@@ -60,10 +61,12 @@ export function RatingSelect({
         <Pressable style={styles.overlay} onPress={() => setOpen(false)}>
           <Pressable
             accessibilityRole="dialog"
+            accessibilityLabel={accessibilityLabel ? `${accessibilityLabel} options` : `${label} options`}
+            testID={accessibilityLabel ? `${accessibilityLabel}-menu` : undefined}
             style={styles.menu}
             onPress={(event) => event.stopPropagation()}
           >
-            <RatingsText type="subtitle">{label}</RatingsText>
+            <RatingsText type="subtitle">{menuTitle}</RatingsText>
             <ScrollView contentContainerStyle={styles.options}>
               {(groups ?? [{label: '', options}]).map((group) => (
                 <View key={group.label || 'options'} style={styles.group}>
@@ -71,6 +74,9 @@ export function RatingSelect({
                   {group.options.map((option) => (
                     <Pressable
                       key={option.value}
+                      accessibilityRole="button"
+                      accessibilityLabel={option.label}
+                      testID={`rating-option-${option.value}`}
                       onPress={() => {
                         onChange(option.value);
                         setOpen(false);

@@ -18,11 +18,8 @@ async function adminToken(request: APIRequestContext) {
 test('admin can open the admin panel and ratings section', async ({page}) => {
   await page.goto('/admin', {waitUntil: 'domcontentloaded'});
   await expect(page.getByRole('heading', {name: 'Manage admins'})).toBeVisible();
-
-  await page.goto('/ratings', {waitUntil: 'domcontentloaded'});
-  await expect(page.getByText('Duck Ratings', {exact: true})).toBeVisible();
-  await expect(page.getByText('Admin API', {exact: true})).toBeVisible();
-
+  await expect(page.getByText('Rating administration', {exact: true})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Operation'})).toBeVisible();
 });
 
 test('admin can perform rating CRUD and receives persisted API responses', async ({request}) => {
@@ -36,13 +33,12 @@ test('admin can perform rating CRUD and receives persisted API responses', async
     headers: {...headers, 'Content-Type': 'application/json'},
     data: {
       name: uniqueValue('Admin Rating Duck'),
-      image_link: 'https://example.com/admin-rating-duck.jpg',
+      imageLink: 'https://example.com/admin-rating-duck.jpg',
       description: uniqueValue('Created by admin test'),
-      creator_id: adminId,
     },
   });
   expect(duckResponse.status()).toBe(201);
-  const duckId = (await duckResponse.json()).duck_id as number;
+  const {duckId} = await duckResponse.json();
 
   const created = await request.post(`${apiUrl}/api/v1/ratings`, {
     headers: {...headers, 'Content-Type': 'application/json'},
