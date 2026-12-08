@@ -8,7 +8,7 @@ export default function RatingsScreen() {
       <ScrollView style={ratingsStyles.scroll} contentContainerStyle={ratingsStyles.screen}>
         <RatingsView style={ratingsStyles.content}>
         <RatingsView style={ratingsStyles.heading}>
-        <RatingsText type="title">
+        <RatingsText type="title" accessibilityRole="header">
           Duck Ratings
         </RatingsText>
 

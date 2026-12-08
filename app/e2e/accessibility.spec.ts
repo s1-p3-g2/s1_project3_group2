@@ -20,3 +20,9 @@ test('settings has no blocking accessibility violations', async ({page}) => {
   await expect(page.getByRole('heading', {name: 'Settings'})).toBeVisible();
   await expectNoBlockingViolations(page);
 });
+
+test('ratings has no blocking accessibility violations', async ({page}) => {
+  await page.goto('/ratings');
+  await expect(page.getByRole('heading', {name: 'Duck Ratings'})).toBeVisible();
+  await expectNoBlockingViolations(page);
+});

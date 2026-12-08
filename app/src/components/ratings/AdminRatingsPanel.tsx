@@ -150,7 +150,7 @@ export default function AdminRatingsPanel() {
         />
       )}
 
-      <Button title={selectedOperation.label} onPress={runOperation} disabled={loading || optionsLoading} />
+      <Button color={ratingsColors.primary} title={selectedOperation.label} onPress={runOperation} disabled={loading || optionsLoading} />
       {loading && <ActivityIndicator />}
       {error && <RatingsText style={ratingsStyles.error}>Error: {error}</RatingsText>}
       {message && <RatingsText style={ratingsStyles.positive}>{message}</RatingsText>}

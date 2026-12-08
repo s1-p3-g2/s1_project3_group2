@@ -99,7 +99,7 @@ export default function UserRatingsModule() {
       <RatingsView style={styles.operationBox}>
         <RatingsText type="subtitle">List all my ratings</RatingsText>
         <RatingsText themeColor="textSecondary">Returns every rating under the signed-in account.</RatingsText>
-        <Button title="Load My Ratings" disabled={Boolean(loadingAction)} onPress={() => run('list', async () => {
+        <Button color={ratingsColors.primary} title="Load My Ratings" disabled={Boolean(loadingAction)} onPress={() => run('list', async () => {
           const loadedRatings = await getMyRatings();
           setRatings(loadedRatings);
           updatePersonalRatedDucks(loadedRatings);
@@ -126,7 +126,7 @@ export default function UserRatingsModule() {
           onChange={setGetDuckId}
           loading={optionsLoading || personalRatingsLoading}
         />
-        <Button title="Get My Rating" disabled={Boolean(loadingAction)} onPress={() => run('get', async () => {
+        <Button color={ratingsColors.primary} title="Get My Rating" disabled={Boolean(loadingAction)} onPress={() => run('get', async () => {
           setGetResponse(await getMyRating(parseDuckId(getDuckId)));
         })} />
         {loadingAction === 'get' && <ActivityIndicator />}
@@ -150,7 +150,7 @@ export default function UserRatingsModule() {
           selectedValue={createPositive ? 'true' : 'false'}
           onSelect={(value) => setCreatePositive(value === 'true')}
         />
-        <Button title="Create My Rating" disabled={Boolean(loadingAction)} onPress={() => run('create', async () => {
+        <Button color={ratingsColors.primary} title="Create My Rating" disabled={Boolean(loadingAction)} onPress={() => run('create', async () => {
           const selectedDuckId = parseDuckId(createDuckId);
           setCreateResponse(await postMyRating(selectedDuckId, createPositive));
           setPersonalRatedDuckIds((current) => current.includes(selectedDuckId) ? current : [...current, selectedDuckId]);
@@ -176,7 +176,7 @@ export default function UserRatingsModule() {
           selectedValue={updatePositive ? 'true' : 'false'}
           onSelect={(value) => setUpdatePositive(value === 'true')}
         />
-        <Button title="Update My Rating" disabled={Boolean(loadingAction)} onPress={() => run('update', async () => {
+        <Button color={ratingsColors.primary} title="Update My Rating" disabled={Boolean(loadingAction)} onPress={() => run('update', async () => {
           const selectedDuckId = parseDuckId(updateDuckId);
           setUpdateResponse(await putMyRating(selectedDuckId, updatePositive));
           setPersonalRatedDuckIds((current) => current.includes(selectedDuckId) ? current : [...current, selectedDuckId]);
@@ -197,7 +197,7 @@ export default function UserRatingsModule() {
           onChange={setDeleteDuckId}
           loading={optionsLoading || personalRatingsLoading}
         />
-        <Button title="Delete My Rating" disabled={Boolean(loadingAction)} onPress={() => run('delete', async () => {
+        <Button color={ratingsColors.primary} title="Delete My Rating" disabled={Boolean(loadingAction)} onPress={() => run('delete', async () => {
           const selectedDuckId = parseDuckId(deleteDuckId);
           await deleteMyRating(selectedDuckId);
           setPersonalRatedDuckIds((current) => current.filter((duckId) => duckId !== selectedDuckId));

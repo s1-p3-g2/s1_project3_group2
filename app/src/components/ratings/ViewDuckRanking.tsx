@@ -1,7 +1,7 @@
 import {ActivityIndicator, Button, StyleSheet} from 'react-native';
 import {useState} from 'react';
 import {getDuckRanking, RankingResponse} from '@/services/ratings-api';
-import {RatingsText as ThemedText, RatingsView as ThemedView} from './ratings-theme';
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsColors} from './ratings-theme';
 import {RankingResponseCard} from './RatingResponseCard';
 import {BottomTabInset, MaxContentWidth, Spacing} from '@/constants/theme';
 import {RatingSelect} from './RatingSelect';
@@ -45,6 +45,7 @@ export default function ViewDuckRankingModule() {
           error={optionsError}
         />
         <Button
+          color={ratingsColors.primary}
           title="Get Ranking"
           onPress={viewDuckRanking}
           disabled={loading || optionsLoading}
