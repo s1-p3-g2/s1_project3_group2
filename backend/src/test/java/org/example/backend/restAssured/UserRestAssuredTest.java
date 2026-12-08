@@ -40,6 +40,38 @@ public class UserRestAssuredTest {
   private UserService userService;
 
   @Test
+  void protectedProfileReturns401WithoutToken() {
+    given().port(port)
+        .when().get("/api/me")
+        .then().statusCode(401);
+  }
+
+  @Test
+  void invalidProfileReturns400() {
+    User user = userService.findOrCreateUser(
+        "github", "invalid-profile", "Invalid Profile", null, "invalid-profile@example.test");
+
+    given().port(port).auth().oauth2(jwtTokenService.issueToken(user.getUserId()))
+        .contentType("application/json")
+        .body("{\"username\":\"\",\"bio\":null,\"profilePic\":null}")
+        .when().patch("/api/users/me")
+        .then().statusCode(400);
+  }
+
+  @Test
+  void nonAdminCannotChangeAdminStatus() {
+    User regular = userService.findOrCreateUser(
+        "github", "regular-admin-test", "Regular", null, "regular-admin@example.test");
+    User target = userService.findOrCreateUser(
+        "github", "admin-target-test", "Target", null, "admin-target@example.test");
+
+    given().port(port).auth().oauth2(jwtTokenService.issueToken(regular.getUserId()))
+        .contentType("application/json").body("{\"isAdmin\":true}")
+        .when().patch("/api/users/{userId}/admin", target.getUserId())
+        .then().statusCode(403);
+  }
+
+  @Test
   void userCannotAccessOtherAccount() throws Exception {
     User user1 = userService.findOrCreateUser(
         "github",

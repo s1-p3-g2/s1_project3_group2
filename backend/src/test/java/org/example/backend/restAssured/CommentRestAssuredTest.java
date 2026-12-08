@@ -45,6 +45,7 @@ class CommentRestAssuredTest {
   @Autowired
   private CommentsRepository commentsRepository;
 
+  // TODO: Test fails due to poor implementation of comments
   @Test
   void userCannotModifyAnotherUsersComment() {
     User owner = userService.findOrCreateUser(
@@ -87,5 +88,52 @@ class CommentRestAssuredTest {
     CommentEntity unchanged = commentsRepository.findById(comment.getId()).orElseThrow();
     assertEquals("Original comment", unchanged.getComment());
     assertEquals(Math.toIntExact(owner.getUserId()), unchanged.getUserId());
+  }
+
+  @Test
+  void commentsCoverCreateBadRequestUnauthenticatedAndNotFound() {
+    User owner = userService.findOrCreateUser(
+        "github", "comment-status-owner", "Comment Status", null, "comment-status@example.test");
+    Duck duck = duckRepository.save(new Duck(
+        "Comment Status Duck", "https://example.com/status.png", "Status test duck",
+        Math.toIntExact(owner.getUserId()), 0));
+    String token = jwtTokenService.issueToken(owner.getUserId());
+
+    given().port(port)
+        .contentType("application/json")
+        .body("{\"comment\":\"no token\"}")
+        .when().post("/api/ducks/{duckId}/comments", duck.getDuckId())
+        .then().statusCode(401);
+
+    given().port(port).auth().oauth2(token)
+        .contentType("application/json")
+        .body("{\"comment\":\"\"}")
+        .when().post("/api/ducks/{duckId}/comments", duck.getDuckId())
+        .then().statusCode(400);
+
+    given().port(port).auth().oauth2(token)
+        .when().get("/api/comments/{commentId}", 999999)
+        .then().statusCode(404);
+  }
+
+  @Test
+  void ownerCanCreateAndDeleteComment() {
+    User owner = userService.findOrCreateUser(
+        "github", "comment-create-owner", "Comment Creator", null, "comment-create@example.test");
+    Duck duck = duckRepository.save(new Duck(
+        "Create Comment Duck", "https://example.com/create.png", "Create test duck",
+        Math.toIntExact(owner.getUserId()), 0));
+    String token = jwtTokenService.issueToken(owner.getUserId());
+
+    int commentId = given().port(port).auth().oauth2(token)
+        .contentType("application/json")
+        .body("{\"user_id\":" + owner.getUserId() + ",\"comment\":\"Created by owner\"}")
+        .when().post("/api/ducks/{duckId}/comments", duck.getDuckId())
+        .then().statusCode(201)
+        .extract().path("comment_id");
+
+    given().port(port).auth().oauth2(token)
+        .when().delete("/api/comments/{commentId}", commentId)
+        .then().statusCode(204);
   }
 }

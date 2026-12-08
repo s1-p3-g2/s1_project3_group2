@@ -109,4 +109,21 @@ public class RatingRestAssuredTest {
 
     assertTrue(unchanged.isPositive());
   }
+
+  @Test
+  void ratingsRequireAuthenticationAndValidateBadIds() {
+    given().port(port)
+        .when().get("/api/v1/ratings/me/{duckId}", 1)
+        .then().statusCode(401);
+
+    User user = userService.findOrCreateUser(
+        "github", "rating-status-user", "Rating Status", null, "rating-status@example.test");
+    String token = jwtTokenService.issueToken(user.getUserId());
+
+    given().port(port).auth().oauth2(token)
+        .contentType("application/json")
+        .body("not-json")
+        .when().post("/api/v1/ratings")
+        .then().statusCode(400);
+  }
 }

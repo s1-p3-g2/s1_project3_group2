@@ -38,6 +38,22 @@ Rest assured ownership is tested in:
 - [DuckRestAssuredTest](../backend/src/test/java/org/example/backend/restAssured/DuckRestAssuredTest.java)
 - [UserRestAssuredTest](../backend/src/test/java/org/example/backend/restAssured/UserRestAssuredTest.java)
 
+The Testcontainers-backed REST Assured suite also covers the required response
+classes across the vertical slices: successful reads/creates/updates/deletes
+(`200`, `201`, `204`), malformed requests (`400`), missing authentication
+(`401`), forbidden administrator or ownership actions (`403`), and missing
+resources (`404`):
+
+- [User status and administrator tests](../backend/src/test/java/org/example/backend/restAssured/UserRestAssuredTest.java)
+- [Duck status tests](../backend/src/test/java/org/example/backend/restAssured/DuckRestAssuredTest.java)
+- [Rating status and ownership tests](../backend/src/test/java/org/example/backend/restAssured/RatingRestAssuredTest.java)
+- [Comment status and ownership tests](../backend/src/test/java/org/example/backend/restAssured/CommentRestAssuredTest.java)
+
+The comment ownership test currently exposes an implementation gap: the
+comments service does not yet authorize the comment owner before update or
+delete. It is intentionally retained as a regression test and should be made
+passing by deriving the caller from the verified JWT and rejecting non-owners.
+
 ## 2. Token theft or replay
 
 ### Current mitigation
@@ -163,8 +179,9 @@ targets, promotion, demotion, and invalid target email state:
 REST Assured/Testcontainers coverage has also been added for comments and
 ducks:
 
-- [CommentRestAssuredTest](../backend/src/test/java/org/example/backend/comments/CommentRestAssuredTest.java)
-- [DuckRestAssuredTest](../backend/src/test/java/org/example/backend/duck/DuckRestAssuredTest.java)
+- [CommentRestAssuredTest](../backend/src/test/java/org/example/backend/restAssured/CommentRestAssuredTest.java)
+- [DuckRestAssuredTest](../backend/src/test/java/org/example/backend/restAssured/DuckRestAssuredTest.java)
+- [UserRestAssuredTest administrator status coverage](../backend/src/test/java/org/example/backend/restAssured/UserRestAssuredTest.java)
 
 ### Remaining gap
 

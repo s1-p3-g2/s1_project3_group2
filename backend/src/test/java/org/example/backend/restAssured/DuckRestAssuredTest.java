@@ -92,4 +92,20 @@ class DuckRestAssuredTest {
     .then()
         .statusCode(401);
   }
+
+  @Test
+  void invalidDuckReturns400AndMissingDuckReturns404() {
+    User owner = userService.findOrCreateUser(
+        "github", "duck-status-owner", "Duck Status Owner", null, "duck-status@example.test");
+
+    given().port(port).auth().oauth2(jwtTokenService.issueToken(owner.getUserId()))
+        .contentType("application/json")
+        .body("{\"name\":\"\",\"imageLink\":\"not-a-url\",\"description\":\"\"}")
+        .when().post("/api/v1/ducks")
+        .then().statusCode(400);
+
+    given().port(port)
+        .when().get("/api/v1/ducks/{duckId}", 999999)
+        .then().statusCode(404);
+  }
 }
