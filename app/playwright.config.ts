@@ -25,11 +25,15 @@ export default defineConfig({
   projects: [
     {
       name: 'setup',
-      testMatch: /.*\.setup\.ts/,
+      testMatch: /user-auth\.setup\.ts/,
+    },
+    {
+      name: 'admin-setup',
+      testMatch: /admin-auth\.setup\.ts/,
     },
     {
       name: 'chromium',
-      testMatch: /.*slice.*\.spec\.ts/,
+      testMatch: /vertical-slice\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
@@ -37,8 +41,35 @@ export default defineConfig({
       dependencies: ['setup'],
     },
     {
+      name: 'admin-chromium',
+      testMatch: /admin-vertical\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/admin.json',
+      },
+      dependencies: ['admin-setup'],
+    },
+    {
+      name: 'accessibility',
+      testMatch: '**/accessibility.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/user.json',
+      },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'admin-accessibility',
+      testMatch: '**/admin-accessibility.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/admin.json',
+      },
+      dependencies: ['admin-setup'],
+    },
+    {
       name: 'firefox',
-      testMatch: /.*slice.*\.spec\.ts/,
+      testMatch: /vertical-slice\.spec\.ts/,
       use: {
         ...devices['Desktop Firefox'],
         storageState: 'playwright/.auth/user.json',
@@ -47,7 +78,7 @@ export default defineConfig({
     },
     {
       name: 'webkit',
-      testMatch: /.*slice.*\.spec\.ts/,
+      testMatch: /vertical-slice\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         storageState: 'playwright/.auth/user.json',
