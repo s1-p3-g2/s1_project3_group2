@@ -200,6 +200,18 @@ class RatingIntegrationTest {
   }
 
   @Test
+  void ratingErrorsUseRfc9457ProblemDetails() throws Exception {
+    mockMvc.perform(get(DUCK_RATINGS_ENDPOINT + duckId + "/users/" + userId)
+            .principal(adminAuthentication()))
+        .andExpect(status().isNotFound())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:rating-not-found"))
+        .andExpect(jsonPath("$.title").value("Not Found"))
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.detail").value("getRating: Requested rating doesnt exist"));
+  }
+
+  @Test
   void missingRatingReturnsNotFound() throws Exception {
     mockMvc.perform(get(DUCK_RATINGS_ENDPOINT + duckId + "/users/" + userId)
             .principal(adminAuthentication()))
