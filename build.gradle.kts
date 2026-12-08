@@ -221,6 +221,15 @@ tasks.register<Exec>("e2e") {
     commandLine(npmCommand, "run", "test-playwright", "--", "--reporter=line")
 }
 
+tasks.register<Exec>("e2eUi") {
+    description = "Starts the E2E stack and opens Playwright UI mode."
+    group = "verification"
+    dependsOn(e2eBrowserInstall)
+    finalizedBy(e2eDown)
+    workingDir(file("app"))
+    commandLine(npmCommand, "run", "test-playwright-ui")
+}
+
 
 // Trying to do static analysis with node was problematic
 // It 10x-ed the amount of time it took to build, the gradle task took around ~5 minutes alone
