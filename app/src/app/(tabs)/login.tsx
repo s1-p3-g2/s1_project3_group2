@@ -207,6 +207,8 @@ export default function LoginScreen() {
     }, []);
 
     async function loginWith(provider: Provider) {
+        const controller = new AbortController();
+
         if (Platform.OS !== 'web') {
             setErrorMessage('Android sign-in configuration is still being added.');
             return;
@@ -253,7 +255,7 @@ export default function LoginScreen() {
                 request.redirectUri
             );
 
-            const verifiedEmail = await getSignedInEmail(token);
+            const verifiedEmail = await getSignedInEmail(token, controller.signal);
 
             await setAccessToken(token);
             setEmail(verifiedEmail);
