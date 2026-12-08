@@ -43,6 +43,7 @@ class OAuthServiceTest {
       "https://github.com/login/oauth/access_token";
   private static final String GOOGLE_TOKEN_URL =
       "https://oauth2.googleapis.com/token";
+  private static final String AUTHORIZATION_CODE = "test-code";
 
   private UserService userService;
   private JwtTokenService jwtTokenService;
@@ -148,7 +149,7 @@ class OAuthServiceTest {
   @Test
   void githubRejectsUnknownRedirectBeforeContactingProvider() {
     var request = new OAuthCodeRequest(
-        "test-code", VERIFIER, "https://other.example/auth");
+        AUTHORIZATION_CODE, VERIFIER, "https://other.example/auth");
 
     ResponseStatusException exception = assertThrows(
         ResponseStatusException.class,
@@ -232,7 +233,7 @@ class OAuthServiceTest {
   @Test
   void googleRejectsUnknownRedirectBeforeContactingProvider() {
     var request = new OAuthCodeRequest(
-        "test-code", VERIFIER, "https://other.example/auth");
+        AUTHORIZATION_CODE, VERIFIER, "https://other.example/auth");
 
     ResponseStatusException exception = assertThrows(
         ResponseStatusException.class,
@@ -273,7 +274,7 @@ class OAuthServiceTest {
   }
 
   private OAuthCodeRequest request() {
-    return new OAuthCodeRequest("test-code", VERIFIER, REDIRECT_URI);
+    return new OAuthCodeRequest(AUTHORIZATION_CODE, VERIFIER, REDIRECT_URI);
   }
 
   private void expectGithubToken() {
@@ -281,7 +282,7 @@ class OAuthServiceTest {
     expectedForm.add("grant_type", "authorization_code");
     expectedForm.add("client_id", "github-client");
     expectedForm.add("client_secret", "github-secret");
-    expectedForm.add("code", "test-code");
+    expectedForm.add("code", AUTHORIZATION_CODE);
     expectedForm.add("code_verifier", VERIFIER);
     expectedForm.add("redirect_uri", REDIRECT_URI);
 

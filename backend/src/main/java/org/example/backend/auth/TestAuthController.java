@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+// This is an E2E-only REST controller, not a JUnit test class.
+@SuppressWarnings("PMD.TestClassWithoutTestCases")
 @RestController
 @Profile("e2e")
 public class TestAuthController {
