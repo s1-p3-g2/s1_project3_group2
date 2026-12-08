@@ -31,7 +31,7 @@ public class CommentsController {
 
     @GetMapping("/ducks/{duckId}/comments")
     public List<CommentResponse> getDuck(@PathVariable Integer duckId) {
-        return commentsService.getDuck(duckId);
+        return commentsService.getForDuck(duckId);
     }
 
     @PostMapping("/ducks/{duckId}/comments")

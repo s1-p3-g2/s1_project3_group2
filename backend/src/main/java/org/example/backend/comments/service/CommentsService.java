@@ -22,7 +22,7 @@ public class CommentsService {
     }
 
     @Transactional(readOnly = true)
-    public List<CommentResponse> getDuck(Integer duckId) {
+    public List<CommentResponse> getForDuck(Integer duckId) {
         validateId(duckId, "duck_id");
         return commentsRepository.findAllByDuckIdOrderByIdAsc(duckId).stream()
                 .map(CommentResponse::from)
@@ -74,10 +74,10 @@ public class CommentsService {
 
     private String validateText(String text) {
         if (text == null || text.isBlank()) {
-            throw new InvalidCommentException("comment may not be blank");
+            throw new InvalidCommentException("comment must not be blank");
         }
         if (text.length() > MAX_COMMENT_LENGTH) {
-            throw new InvalidCommentException("comment may be at most 500 characters");
+            throw new InvalidCommentException("comment must be at most 500 characters");
         }
         return text.trim();
     }
