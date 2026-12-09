@@ -27,10 +27,6 @@ See all the ducks, then press create, make a duck with a name, image_link, and a
 
 Then look at the ducks again to find your duck
 
-Then click on a duck to see the comments section 
-
-post a comment then see a comment
-
 Dry Run Scenario Cards
 
 1. Show what a user who does not own a resource sees when they request it.
