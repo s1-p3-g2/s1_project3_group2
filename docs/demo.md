@@ -38,20 +38,10 @@ Dry Run Scenario Cards
 2. Roll back production to the previous release, then forward again.
    Click revert to on the previous release, then to put it back forward click revert to the latest release
 3. Show the health endpoint and the log line for the request you just made.
-   use the public render api to put in the health end point
+   use the public render api to put in the health end point, further detail in the runbook
 4. Revoke a user's admin role and show the 403.
    Go into the supabase make them no longer an admin and then try to alter someone else's stuff
 5. A secret has leaked: walk through rotating it using your runbook.
-    
+    This is obviously inside the runbook
 6. The database is unreachable: show what the user sees and what your runbook says to do.
-    If the database is unreachable the user sees only the login, and the empty ratings page which will ask them to log in, the leaderboard will say failed to fetch
-
-Planned Vs Shipped
-
-Login/OATH/Admin: Shipped in the intended state
-
-Leaderboard: Able to post, and view the duck as desired in the PRD a duck, but unable to edit a duck
-
-Comments: Unknown since it is currently unfinished, but what's in there right now is just the backend and improperly tested backend
-
-Rating: Done within its slice, but not completely connected to the leaderboard with ratings not changing rating_score
+    If the database is unreachable the user sees only the login, and the empty ratings page which will ask them to log in, the leaderboard will say failed to fetch.
