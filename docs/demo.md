@@ -35,7 +35,7 @@ Dry Run Scenario Cards
 
 1
 
-2
+2 Rollback to the last deploymeny, and then move back to the current branch
 
 3
 
@@ -47,8 +47,7 @@ Dry Run Scenario Cards
 
 Planned Vs Shipped
 
-Login: Shipped in the intended state
-OAth: Shipped in the intended state
-Leaderboard: Able to post a duck, but unable to edit a duck, and no admin functionality
-Comments: 
+Login/OATH/Admin: Shipped in the intended state
+Leaderboard: Able to post a duck, but unable to edit a duck
+Comments: Unknown since it is currently unfinished, but what's in there right now is just the backend and improperly tested backend
 Rating: Done within its slice, but not completely connected to the leaderboard with ratings not changing rating_score
