@@ -23,13 +23,15 @@ export function RadioGroup<T extends string>({
         const isSelected = option.value === selectedValue;
 
         return (
-          <Pressable
-            key={option.value}
-            style={styles.optionRow}
-            onPress={() => onSelect(option.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: isSelected }}
-          >
+            <Pressable
+                key={option.value}
+                accessibilityRole="radio"
+                accessibilityLabel={option.label}
+                accessibilityState={{checked: isSelected}}
+                aria-checked={isSelected}
+                onPress={() => onSelect(option.value)}
+                style={styles.optionRow}
+            >
             <View style={[styles.outerCircle, isSelected && styles.outerSelected]}>
               {isSelected && <View style={styles.innerCircle} />}
             </View>

@@ -327,7 +327,14 @@ public class RatingService {
    */
   @Transactional
   public RatingResponse makeMyRating(int duckId, Authentication auth, boolean isPositive) {
+    if (duckId <= 0) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "makeMyRating: Invalid duckId");
+    }
+
     long userId = userService.requireUser(auth).getUserId();
+
     if (ratingRepository
         .findByRatingId_DuckIdAndRatingId_UserId(duckId, (int) userId)
         .isPresent()) {

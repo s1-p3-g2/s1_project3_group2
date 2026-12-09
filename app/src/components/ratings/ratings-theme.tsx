@@ -1,18 +1,20 @@
 import {StyleSheet, View, type ViewProps} from 'react-native';
 import {ThemedText, type ThemedTextProps} from '@/components/themed-text';
+import {Colors, Spacing} from "@/constants/theme";
 
 export const ratingsColors = {
-  page: '#071A2B',
-  surface: '#102E49',
-  surfaceRaised: '#173A59',
-  input: '#081D31',
-  border: '#477B9E',
-  text: '#F4FAFF',
-  muted: '#B9D3E6',
-  positive: '#A8F0C8',
-  negative: '#FFB6B6',
-  accent: '#FFD54F',
-  error: '#FFB4AB',
+  page: Colors.light.background,
+  surface: Colors.light.backgroundElement,
+  surfaceRaised: Colors.light.backgroundSelected,
+  input: Colors.light.backgroundElement,
+  border: Colors.light.border,
+  text: Colors.light.text,
+  muted: Colors.light.textSecondary,
+  positive: '#166534',
+  negative: '#991B1B',
+  accent: Colors.light.accent,
+  error: '#991B1B',
+  primary: Colors.light.primary,
 } as const;
 
 export const ratingsStyles = StyleSheet.create({
@@ -110,6 +112,18 @@ export const ratingsStyles = StyleSheet.create({
     maxHeight: 280,
     flexGrow: 0,
     borderRadius: 10,
+  },
+  button: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.three,
+    borderRadius: 8,
+    backgroundColor: ratingsColors.primary,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
 });
 
