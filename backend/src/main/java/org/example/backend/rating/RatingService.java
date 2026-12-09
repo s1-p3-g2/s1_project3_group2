@@ -282,12 +282,15 @@ public class RatingService {
     if(isPositive){
       Duck alteredDuck = duckRepository.getById(duckId);
       alteredDuck.setRatingScore(duckRepository.getById(duckId).getRatingScore()+1);
+      System.out.println("Reached to here");
       duckRepository.save(alteredDuck);
     }else{
       Duck alteredDuck = duckRepository.getById(duckId);
       alteredDuck.setRatingScore(duckRepository.getById(duckId).getRatingScore()-1);
       duckRepository.save(alteredDuck);
     }
+
+    System.out.println("Reached past here");
 
     result.setPositive(isPositive);
     return ratingResponseInit(ratingRepository.save(result));
@@ -340,15 +343,14 @@ public class RatingService {
         .isPresent()) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "makeMyRating: Rating already exists");
     }
-    if(isPositive){
-      Duck alteredDuck = duckRepository.getById(duckId);
-      alteredDuck.setRatingScore(duckRepository.getById(duckId).getRatingScore()+1);
-      duckRepository.save(alteredDuck);
-    }else{
-      Duck alteredDuck = duckRepository.getById(duckId);
-      alteredDuck.setRatingScore(duckRepository.getById(duckId).getRatingScore()-1);
-      duckRepository.save(alteredDuck);
-    }
+    
+    Duck duck = duckRepository.findById(duckId)
+    .orElseThrow(() -> new ResponseStatusException(
+        HttpStatus.NOT_FOUND, "Duck does not exist"));
+
+    int delta = isPositive ? 1 : -1;
+    duck.setRatingScore(duck.getRatingScore() + delta);
+    duckRepository.saveAndFlush(duck);
     // Uses a custom mapping function
     return ratingResponseInit(ratingRepository.save(new Rating((int) userId, duckId, isPositive)));
   }
