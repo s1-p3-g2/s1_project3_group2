@@ -7,6 +7,10 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Uses a duck repository and user service to allow you to get and see ducks
+ * DuckService
+ */
 @Service
 public class DuckService {
     private final DuckRepository duckRepository;
@@ -24,6 +28,12 @@ public class DuckService {
         this.userService = userService;
     }
 
+    /**
+     * Takes in a post duck request and an auth to make a duck and then give you that duck
+     * @param pdr
+     * @param auth
+     * @return Post Duck response of the duck details
+     */
     @Transactional 
     public PostDuckResponse createDuck(PostDuckRequest pdr, Authentication auth){
         //Get the id from the oath error handling is done by userService
@@ -42,6 +52,11 @@ public class DuckService {
         return new PostDuckResponse(response.getName(), response.getImageLink(), response.getDescription(), response.getCreatorId(), response.getDuckId());
     }
 
+    /**
+     * Takes the duckId to find you a specific singular duck, mostly used for other people needing to access a duck
+     * @param duckId
+     * @return Duck object
+     */
     @Transactional(readOnly = true)
     public Duck getDuck(Integer duckId) {
         return duckRepository.findById(duckId)
@@ -51,6 +66,11 @@ public class DuckService {
             );
     }
 
+    /**
+     * Finds you all of the ducks in the ducks table ordered by rating score descending
+     * @return List of Ducks, always returns a list 
+     * since if there isn't anything it just gives back an empty list
+     */
     @Transactional(readOnly = true)
     public List<Duck> getAllDuckRanked(){
         return duckRepository.findAllByOrderByRatingScoreDesc();
