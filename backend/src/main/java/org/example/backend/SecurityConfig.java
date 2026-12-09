@@ -45,30 +45,46 @@ public class SecurityConfig {
                 sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .requestCache(requestCache -> requestCache.disable())
         .oauth2ResourceServer(server -> server.jwt(jwt -> {}))
-        .authorizeHttpRequests(
-            auth ->
-                auth
-                    .dispatcherTypeMatchers(DispatcherType.ERROR)
-                    .permitAll()
-                    .requestMatchers(HttpMethod.OPTIONS, "/**")
-                    .permitAll()
-                    .requestMatchers("/actuator/health/**")
-                    .permitAll()
-                    .requestMatchers(HttpMethod.POST, "/test/token")
-                    .permitAll()
-                    .requestMatchers(HttpMethod.POST, "/auth/github", "/auth/google")
-                    .permitAll()
-                    .requestMatchers("/api/v1/ratings/me/**")
-                    .authenticated()
-                    .requestMatchers("/api/v1/rank/{duckId}")
-                    .permitAll()
-                    .requestMatchers("/api/me")
-                    .authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/ducks/**")
-                    .permitAll()
-                    .anyRequest()
-                    .authenticated());
-
+//        .authorizeHttpRequests(
+//            auth ->
+//                auth
+//                    .dispatcherTypeMatchers(DispatcherType.ERROR)
+//                    .permitAll()
+//                    .requestMatchers(HttpMethod.OPTIONS, "/**")
+//                    .permitAll()
+//                    .requestMatchers("/actuator/health/**")
+//                    .permitAll()
+//                    .requestMatchers(HttpMethod.POST, "/test/token")
+//                    .permitAll()
+//                    .requestMatchers(HttpMethod.POST, "/auth/github", "/auth/google")
+//                    .permitAll()
+//                    .requestMatchers("/api/v1/ratings/me/**")
+//                    .authenticated()
+//                    .requestMatchers("/api/v1/rank/{duckId}")
+//                    .permitAll()
+//                    .requestMatchers("/api/me")
+//                    .authenticated()
+//                    .requestMatchers(HttpMethod.GET, "/api/v1/ducks/**")
+//                    .permitAll()
+//                    .anyRequest()
+//                    .authenticated());
+            .authorizeHttpRequests(auth -> auth
+                    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                    .requestMatchers("/actuator/health/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/test/token").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/auth/github", "/auth/google").permitAll()
+                    .requestMatchers("/api/v1/ratings/me/**").authenticated()
+                    .requestMatchers("/api/me").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/ducks/**").permitAll()
+                    .requestMatchers(
+                            HttpMethod.GET,
+                            "/api/ducks/*/comments",
+                            "/api/comments/*"
+                    ).permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/ratings/rank/*").permitAll()
+                    .anyRequest().authenticated()
+            );
     return http.build();
   }
 
