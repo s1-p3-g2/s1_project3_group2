@@ -1,6 +1,5 @@
 package org.example.backend.rating;
 
-import org.example.backend.duck.Duck;
 import org.example.backend.duck.DuckRepository;
 import org.example.backend.rating.dtos.DuckRankingResponse;
 import org.example.backend.rating.dtos.RatingRequest;
@@ -161,16 +160,6 @@ public class RatingService {
     ) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "createRating: Invalid request, rating already exists");
     }
-    //Increases or decreases the rating of the duck by 1 when you alter the rating
-    if(request.isPositive()){
-      Duck alteredDuck = duckRepository.getById(request.duckId());
-      alteredDuck.setRatingScore(duckRepository.getById(request.duckId()).getRatingScore()+1);
-      duckRepository.save(alteredDuck);
-    }else{
-      Duck alteredDuck = duckRepository.getById(request.duckId());
-      alteredDuck.setRatingScore(duckRepository.getById(request.duckId()).getRatingScore()-1);
-      duckRepository.save(alteredDuck);
-    }
     
     return ratingResponseInit(ratingRepository.save(ratingInit(request)));
   }
@@ -209,17 +198,6 @@ public class RatingService {
         .orElseThrow(() ->
             new ResponseStatusException(HttpStatus.NOT_FOUND, "changeRating: Requested rating does not exist")
         );
-
-    //When you change the rating change the attached rating_score
-    if(request.isPositive()){
-      Duck alteredDuck = duckRepository.getById(request.duckId());
-      alteredDuck.setRatingScore(duckRepository.getById(request.duckId()).getRatingScore()+1);
-      duckRepository.save(alteredDuck);
-    }else{
-      Duck alteredDuck = duckRepository.getById(request.duckId());
-      alteredDuck.setRatingScore(duckRepository.getById(request.duckId()).getRatingScore()-1);
-      duckRepository.save(alteredDuck);
-    }
 
     // Flips boolean value of rating, can only change boolean
     result.setPositive(request.isPositive());
@@ -279,17 +257,6 @@ public class RatingService {
           "changeMyRating: Desired rating is the same as the current rating");
     }
 
-    if(isPositive){
-      Duck alteredDuck = duckRepository.getById(duckId);
-      alteredDuck.setRatingScore(duckRepository.getById(duckId).getRatingScore()+1);
-      System.out.println("Reached to here");
-      duckRepository.save(alteredDuck);
-    }else{
-      Duck alteredDuck = duckRepository.getById(duckId);
-      alteredDuck.setRatingScore(duckRepository.getById(duckId).getRatingScore()-1);
-      duckRepository.save(alteredDuck);
-    }
-
     System.out.println("Reached past here");
 
     result.setPositive(isPositive);
@@ -310,15 +277,7 @@ public class RatingService {
             new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "deleteMyRating: Rating not found")
         );
-    if(result.isPositive()){
-      Duck alteredDuck = duckRepository.getById(duckId);
-      alteredDuck.setRatingScore(duckRepository.getById(duckId).getRatingScore()-1);
-      duckRepository.save(alteredDuck);
-    }else{
-      Duck alteredDuck = duckRepository.getById(duckId);
-      alteredDuck.setRatingScore(duckRepository.getById(duckId).getRatingScore()+1);
-      duckRepository.save(alteredDuck);
-    }
+
     ratingRepository.delete(result);
   }
 
@@ -343,15 +302,6 @@ public class RatingService {
         .isPresent()) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "makeMyRating: Rating already exists");
     }
-
-    Duck duck = duckRepository.findById(duckId)
-    .orElseThrow(() -> new ResponseStatusException(
-        HttpStatus.NOT_FOUND, "Duck does not exist"));
-
-    int currentScore = duck.getRatingScore();
-    duck.setRatingScore(currentScore + (isPositive ? 1 : -1));
-
-    duckRepository.saveAndFlush(duck);
 
     // Uses a custom mapping function
     return ratingResponseInit(ratingRepository.save(new Rating((int) userId, duckId, isPositive)));
