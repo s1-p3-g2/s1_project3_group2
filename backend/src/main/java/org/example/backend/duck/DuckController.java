@@ -15,15 +15,30 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Allows access for the api to the duck service which actually does things
+ * DuckController
+ */
 @RestController
 public class DuckController {
     private final DuckService duckService;
-
+    /**
+     * This is what allows the duck service to be injected
+     * @param duckService
+     */
     public DuckController(DuckService duckService) {
         this.duckService = duckService;
     }
 
+    
     @PostMapping("api/v1/ducks")
+        /**
+         * Takes in a post duck request
+         * @param pdr
+         * @param auth
+         * @return Reponse entity which tells you the status
+         * wrapping a PostDuckResponse which tells you what the new duck looks like
+         */
         public ResponseEntity<PostDuckResponse> createDuck(@RequestBody PostDuckRequest pdr, Authentication auth){
             PostDuckResponse createdDuck = duckService.createDuck(pdr, auth);
 
@@ -31,38 +46,22 @@ public class DuckController {
             
     }
 
+    /**
+     * Get a specific singular duck
+     * @param duckId
+     * @return
+     */
     @GetMapping("api/v1/ducks/{duckId}")
     public Duck getDuck(@PathVariable int duckId){
         return duckService.getDuck(duckId);
     }
 
+    /**
+     * Get all the ducks ordered by rating score descending
+     * @return
+     */
     @GetMapping("api/v1/ducks/allRanked")
     public List<Duck> getAllDucksRanked(){
         return duckService.getAllDuckRanked();
-    }
-
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException exception) {
-        return ResponseEntity.badRequest().body(Map.of(
-            "error", "Bad request",
-            "message", exception.getMessage()
-        ));
-    }
-
-    @ExceptionHandler(EmptyResultDataAccessException.class)
-    public ResponseEntity<Map<String, String>> handleNotFound(EmptyResultDataAccessException exception) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-            "error", "Duck not found",
-            "message", "No duck exists with the requested duck_id"
-        ));
-    }
-
-    @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity<Map<String, String>> handleDatabaseError(DataAccessException exception) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-            "error", "Database error",
-            "message", "The duck could not be processed"
-        ));
     }
 }

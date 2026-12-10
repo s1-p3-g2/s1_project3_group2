@@ -14,8 +14,6 @@ import org.mockito.Mock;
 
 import java.util.List;
 import static org.mockito.Mockito.verify;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -76,44 +74,5 @@ class DuckControllerTest {
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertEquals(expected, response.getBody());
-    }
-
-    @Test
-    void handleBadRequest_returns400AndMessage() {
-        ResponseEntity<Map<String, String>> response = controller.handleBadRequest(
-            new IllegalArgumentException("Fields must not be blank")
-        );
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        assertEquals(Map.of(
-            "error", "Bad request",
-            "message", "Fields must not be blank"
-        ), response.getBody());
-    }
-
-    @Test
-    void handleNotFound_returns404AndFixedMessage() {
-        ResponseEntity<Map<String, String>> response = controller.handleNotFound(
-            new EmptyResultDataAccessException(1)
-        );
-
-        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-        assertEquals(Map.of(
-            "error", "Duck not found",
-            "message", "No duck exists with the requested duck_id"
-        ), response.getBody());
-    }
-
-    @Test
-    void handleDatabaseError_returns500AndFixedMessage() {
-        DataAccessException exception = new DataAccessException("database unavailable") {};
-
-        ResponseEntity<Map<String, String>> response = controller.handleDatabaseError(exception);
-
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
-        assertEquals(Map.of(
-            "error", "Database error",
-            "message", "The duck could not be processed"
-        ), response.getBody());
     }
 }

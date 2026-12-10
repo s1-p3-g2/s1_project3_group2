@@ -225,61 +225,6 @@ paths:
         '404': { description: The caller or target user record was not found. }
         '409': { description: The target has a missing or blank stored email and the role was left unchanged. }
 
-  /api/v1/example: # TODO: Delete before releasing
-    get:
-      tags: [ Unregistered, Users, Ducks ]
-      operationId: ExampleRoute
-      summary: List examples
-      description: Represents an example route.
-      parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Size'
-      responses:
-        '500':
-          $ref: '#/components/responses/InternalError'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '200':
-          description: The invites to the specified event
-    #          content:
-    #            application/json:
-    #              schema:
-    #                $ref: '#/components/schemas/InvitePage'
-    post:
-      tags: [ Add them here ]
-      operationId: createExample
-      summary: Yea
-      description: Yea
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ExamplePost'
-      responses:
-        '201':
-          description: Example created
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ExampleResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-
 
   /api/v1/ratings:
     get:
@@ -730,14 +675,6 @@ components:
       description: Short-lived Rate My Duck JWT issued by POST /auth/github or POST /auth/google. The subject is the database user ID; admin status is checked in the database.
 
   parameters:
-    ExampleId: # TODO: Delete before releasing
-      name: exampleId
-      in: path
-      required: true
-      schema:
-        type: integer
-        format: int64
-        example: 42
     DuckId:
       name: duckId
       in: path
@@ -909,15 +846,6 @@ components:
       properties:
         isAdmin: { type: boolean, description: True promotes the user and false demotes the user. }
 
-    # Used to dictate what users see, different than the base entity declarations below the examples
-    ExampleResponse: # TODO delete before releasing
-      type: object
-      required: [ Attribute2 ]
-      properties:
-        Attribute2:
-          type: string
-
-
     PageMeta:
       description: Pagination metadata returned inside each list response's page property.
       type: object
@@ -936,57 +864,6 @@ components:
         totalPages:
           type: integer
           example: 3
-
-    ExamplePage: # TODO: Delete before releasing
-      type: object
-      required: [ content, page ]
-      properties:
-        content:
-          type: array
-          items:
-            $ref: '#/components/schemas/User'
-        page:
-          $ref: '#/components/schemas/PageMeta'
-
-    ExamplePatch: # TODO: Delete before releasing
-      type: object
-      minProperties: 1
-      properties:
-        Attribute2:
-          type: string
-          maxLength: 1000
-        Attribute3:
-          type: boolean
-
-    ExamplePost: # TODO: Delete before releasing
-      type: object
-      required: [ Attribute1, Attribute2, Attribute3 ]
-      properties:
-        Attribute1:
-          type: string
-          maxLength: 1000
-        Attribute2:
-          type: string
-          maxLength: 1000
-        Attribute3:
-          type: boolean
-
-    ExampleObject: # TODO: Delete before releasing
-      type: object
-      required: [ exampleId, Attribute1, Attribute2, Attribute3 ]
-      properties:
-        exampleId:
-          type: integer
-          format: int64
-        Attribute1:
-          type: integer
-          format: int64
-        Attribute2:
-          type: string
-          maxLength: 1000
-        Attribute3:
-          type: boolean
-
 
     Ducks:
       type: object
@@ -1018,9 +895,46 @@ components:
 
     PostDuckRequest:
       type: object
+      required: [ name, imageLink, description ]
+      properties:
+        name:
+          type: string
+          example: "Donald"
+          description: "The name of the duck"
+        imageLink:
+          type: string
+          example: "https://imgs.search.brave.com/U-gn24vUv8KJV473E88LOrWp1l_v7KR643uv1KNeKC4/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9sYW1p/bmFzeWFydGVpbXBy/ZXNvLmNvbS93cC1j/b250ZW50L3VwbG9h/ZHMvMjAyNi8wOC9n/ZXJhbGQtZ2VudGEt/cmV0cm8tZmFudGFz/eS1kb25hbGQtZHVj/ay1yZWYtMzYzMi1k/ZWwtMjAwMC02OTY1/Mi0yLndlYnA"
+          description: "A link to the image of the duck"
+        description:
+          type: string
+          example: "A duck that's actually a watch"
+          description: "The description of the duck"
     
     PostDuckResponse:
       type: object
+      required: [ name, imageLink, description, creatorId, duckId ]
+      properties:
+        name:
+          type: string
+          example: "Donald"
+          description: "The name of the duck"
+        imageLink:
+          type: string
+          example: "https://imgs.search.brave.com/U-gn24vUv8KJV473E88LOrWp1l_v7KR643uv1KNeKC4/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9sYW1p/bmFzeWFydGVpbXBy/ZXNvLmNvbS93cC1j/b250ZW50L3VwbG9h/ZHMvMjAyNi8wOC9n/ZXJhbGQtZ2VudGEt/cmV0cm8tZmFudGFz/eS1kb25hbGQtZHVj/ay1yZWYtMzYzMi1k/ZWwtMjAwMC02OTY1/Mi0yLndlYnA"
+          description: "A link to the image of the duck"
+        description:
+          type: string
+          example: "A duck that's actually a watch"
+          description: "The description of the duck"
+        creatorId:
+          type: integer
+          format: int64
+          example: 3
+          description: "The id of the person who made the duck, they must be logged in, and authorized"
+        duckId:
+          type: integer
+          format: int64
+          example: 4
 
     User:
       type: object

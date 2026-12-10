@@ -111,7 +111,7 @@ class DuckServiceTest {
             () -> service.createDuck(request, auth)
         );
 
-        assertEquals("Fields must not be blank", error.getMessage());
+        assertEquals("The duck request is invalid.", error.getMessage());
         verifyNoInteractions(duckRepository);
     }
 
@@ -130,7 +130,7 @@ class DuckServiceTest {
             () -> service.createDuck(request, auth)
         );
 
-        assertEquals("Fields must not be blank", error.getMessage());
+        assertEquals("The duck request is invalid.", error.getMessage());
         verifyNoInteractions(duckRepository);
     }
 
@@ -149,7 +149,7 @@ class DuckServiceTest {
             () -> service.createDuck(request, auth)
         );
 
-        assertEquals("Fields must not be blank", error.getMessage());
+        assertEquals("The duck request is invalid.", error.getMessage());
         verifyNoInteractions(duckRepository);
     }
 
