@@ -29,6 +29,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Testcontainers
 @SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
+//I need it to exist currently not be perfect, and it would be eye aching to pick them out
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 class DuckIntegrationTest {
 
   private static final String DUCKS_ENDPOINT = "/api/v1/ducks";
@@ -108,8 +110,11 @@ class DuckIntegrationTest {
             .content("{\"name\":\"  \",\"imageLink\":\"https://example.com/duck\","
                 + "\"description\":\"A duck\"}"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.error").value("Bad request"))
-        .andExpect(jsonPath("$.message").value("Fields must not be blank"));
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-bad-request"))
+        .andExpect(jsonPath("$.title").value("Bad Request"))
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.detail").value("The duck request is invalid."));
   }
 
   @Test
@@ -120,8 +125,11 @@ class DuckIntegrationTest {
             .content("{\"name\":null,\"imageLink\":\"https://example.com/duck\","
                 + "\"description\":\"A duck\"}"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.error").value("Bad request"))
-        .andExpect(jsonPath("$.message").value("Fields must not be null"));
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-bad-request"))
+        .andExpect(jsonPath("$.title").value("Bad Request"))
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.detail").value("The duck request is invalid."));
   }
 
   @Test
@@ -140,7 +148,12 @@ class DuckIntegrationTest {
     mockMvc.perform(get(DUCKS_ENDPOINT + "/999999")
             .principal(authentication()))
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.error").value("Duck not found"));
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-not-found"))
+        .andExpect(jsonPath("$.title").value("Not Found"))
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.detail")
+            .value("No duck exists with the requested duck_id."));
   }
 
   @Test

@@ -40,12 +40,12 @@ public class DuckService {
         int creatorID = (int) userService.requireUser(auth).getUserId();
         //Check if all they aren't null since if they are the next bit breaks
         if(pdr.name() == null || pdr.imageLink() == null || pdr.description() == null){
-            throw new IllegalArgumentException("Fields must not be null");
+            throw new IllegalArgumentException("The duck request is invalid.");
         }
         
         //check if they aren't blank
         if(pdr.name().isBlank() || pdr.imageLink().isBlank() || pdr.description().isBlank()){
-            throw new IllegalArgumentException("Fields must not be blank");
+            throw new IllegalArgumentException("The duck request is invalid.");
         }
 
         Duck response = duckRepository.save(new Duck(pdr.name(), pdr.imageLink(),  pdr.description(), creatorID ,0));
