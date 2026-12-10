@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * @author Victoria Ha
  * @version 0.1.0
- * Description:
+ * Description: formats error messages within the authController. IT DOES NOT FORMAT PRE-CONTROLLER 401'S
  * @since 12/9/2026
  */
 
