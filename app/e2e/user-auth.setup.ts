@@ -23,6 +23,14 @@ setup('authenticate the seeded E2E user', async ({ page, request }) => {
     throw new Error('E2E token response did not contain access_token');
   }
 
+  const profileResponse = await request.get(`${apiUrl}/api/me`, {
+    headers: {Authorization: `Bearer ${body.access_token}`},
+  });
+  const profile = await profileResponse.json();
+  expect(profileResponse.status()).toBe(200);
+  expect(profile.authenticated).toBe(true);
+  expect(profile.isAdmin).toBe(false);
+
   await page.addInitScript(
     ({ key, token }) => window.localStorage.setItem(key, token),
     { key: ACCESS_TOKEN_KEY, token: body.access_token },
@@ -37,7 +45,11 @@ setup('authenticate the seeded E2E user', async ({ page, request }) => {
   );
 
   // Visit the app origin so the token is included in the saved browser state.
-  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await page.goto('/login');
+
+  await expect.poll(async () =>
+      page.evaluate((key) => localStorage.getItem(key), ACCESS_TOKEN_KEY),
+  ).toBe(body.access_token);
 
   await page.context().storageState({ path: authFile });
 });

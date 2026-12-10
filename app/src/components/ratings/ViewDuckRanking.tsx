@@ -1,86 +1,62 @@
-import {ActivityIndicator, Button, StyleSheet} from "react-native";
-import {
-  getDuckRanking,
-  getRatingByDuck,
-  getRatingByUser,
-  getRatings, RankingResponse,
-  RatingResponse
-} from "@/services/ratings-api";
-import {useState} from "react";
-import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsStyles} from "./ratings-theme";
-import {RankingResponseCard} from "./RatingResponseCard";
-import {BottomTabInset, MaxContentWidth, Spacing} from "@/constants/theme";
-import {TextInput, useNativeState} from "@expo/ui";
+import {ActivityIndicator, Button, StyleSheet} from 'react-native';
+import {useState} from 'react';
+import {getDuckRanking, RankingResponse} from '@/services/ratings-api';
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsColors} from './ratings-theme';
+import {RankingResponseCard} from './RatingResponseCard';
+import {BottomTabInset, MaxContentWidth, Spacing} from '@/constants/theme';
+import {RatingSelect} from './RatingSelect';
+import {duckOptionLabel, useRatingOptions} from './rating-options';
 
 export default function ViewDuckRankingModule() {
-  const duckId = useNativeState('');
+  const {ducks, loading: optionsLoading, error: optionsError} = useRatingOptions();
+  const [duckId, setDuckId] = useState<number>();
   const [ranking, setRanking] = useState<RankingResponse>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /**
-   * Effect callback function
-   * Sets useStates defined above and calls api service method
-   */
   async function viewDuckRanking() {
     try {
       setLoading(true);
       setError(null);
 
-      var duckIdNum = parseInt(duckId.get(), 10);
-      if (isNaN(duckIdNum) || duckId.get().length == 0) {
-        throw Error("Duck Id is not valid: Not a number or blank")
+      if (!duckId) {
+        throw new Error('Select a duck before loading its ranking.');
       }
-      const result = await getDuckRanking(duckIdNum);
-      setRanking(result);
-    } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message)
-      } else {
-        setError("Unknown error")
-      }
+
+      setRanking(await getDuckRanking(duckId));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unknown error');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
   return (
-      <ThemedView style={styles.container}>
+    <ThemedView style={styles.container}>
+      <ThemedView style={styles.safeArea}>
+        <ThemedText type="subtitle">Get Duck Ranking</ThemedText>
+        <RatingSelect
+          label="Duck"
+          placeholder="Choose a duck"
+          options={ducks.map((duck) => ({label: duckOptionLabel(duck), value: duck.duckId}))}
+          value={duckId}
+          onChange={setDuckId}
+          loading={optionsLoading}
+          error={optionsError}
+        />
+        <Button
+          color={ratingsColors.primary}
+          title="Get Ranking"
+          onPress={viewDuckRanking}
+          disabled={loading || optionsLoading}
+        />
 
-        <ThemedView style={styles.safeArea}>
-          <ThemedText type="subtitle">Get Duck Ranking</ThemedText>
-          <Button
-              title={"Get Ranking"}
-              onPress={viewDuckRanking}
-              disabled={loading}
-            />
-
-          <ThemedText>
-            Duck Id
-          </ThemedText>
-          <TextInput
-              style={ratingsStyles.input}
-              placeholder="eg. 1"
-              value={duckId}
-          />
-
-          {loading && <ActivityIndicator />}
-
-          {error && <ThemedText themeColor="textSecondary">Error: {error}</ThemedText>}
-
-          {!loading && !error && ranking && (
-              <>
-                {displayRanking(ranking)}
-              </>
-          )}
-
-        </ThemedView>
+        {loading && <ActivityIndicator />}
+        {error && <ThemedText themeColor="textSecondary">Error: {error}</ThemedText>}
+        {!loading && !error && ranking && <RankingResponseCard ranking={ranking} />}
       </ThemedView>
+    </ThemedView>
   );
-}
-
-function displayRanking(item: RankingResponse) {
-  return <RankingResponseCard ranking={item} />;
 }
 
 const styles = StyleSheet.create({
@@ -88,7 +64,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: 70
+    paddingTop: 24,
   },
   safeArea: {
     flex: 1,
@@ -99,9 +75,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: BottomTabInset + Spacing.three,
     gap: Spacing.three,
-  },
-  title: {
-    textAlign: 'center',
-    paddingBottom: 30
   },
 });

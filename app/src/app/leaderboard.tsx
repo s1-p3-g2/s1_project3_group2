@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { router } from 'expo-router';
 import {
     ActivityIndicator,
     Alert,
@@ -20,6 +19,7 @@ import {
 
 import { Colors } from '@/constants/theme';
 import React from "react";
+import {getAccessToken} from "@/services/auth";
 
 // Set this to the URL where the Spring Boot backend is running.
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
@@ -42,7 +42,6 @@ export default function LeaderboardScreen() {
     const [duckName, setDuckName] = useState('');
     const [imageLink, setImageLink] = useState('');
     const [description, setDescription] = useState('');
-    const [creatorId, setCreatorId] = useState('');
 
     const fetchDucks = useCallback(async (isRefresh = false) => {
         if (isRefresh) {
@@ -74,21 +73,23 @@ export default function LeaderboardScreen() {
     }, []);
 
     const createDuck = async () => {
-        if (!duckName.trim() || !imageLink.trim() || !description.trim() || !creatorId.trim()) {
+        if (!duckName.trim() || !imageLink.trim() || !description.trim()) {
             Alert.alert('Missing information', 'Please complete every field.');
             return;
         }
 
         setCreating(true);
         try {
+            const token = getAccessToken();
             const response = await fetch(`${API_BASE_URL}/api/v1/ducks`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    ...(token ? {Authorization: `Bearer ${token}`} : {}),
                 },
                 body: JSON.stringify({
                     name: duckName.trim(),
-                    image_link: imageLink.trim(),
+                    imageLink: imageLink.trim(),
                     description: description.trim()
                 }),
             });
@@ -101,7 +102,6 @@ export default function LeaderboardScreen() {
             setDuckName('');
             setImageLink('');
             setDescription('');
-            setCreatorId('');
             setShowCreateModal(false);
             await fetchDucks();
         } catch (requestError) {
@@ -153,6 +153,9 @@ export default function LeaderboardScreen() {
                     <View style={styles.header}>
                         <Text style={styles.title}>Duck Leaderboard</Text>
                         <Pressable
+                            // accessibility stuff here for testing purposes
+                            accessibilityRole="button"
+                            accessibilityLabel="Create Duck"
                             style={styles.createButton}
                             onPress={() => setShowCreateModal(true)}
                         >
@@ -162,15 +165,10 @@ export default function LeaderboardScreen() {
                 }
                 ListEmptyComponent={<Text style={styles.statusText}>No ducks have been rated yet.</Text>}
                 renderItem={({ item, index }) => (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`View ${item.name} and its comments`}
-                        onPress={() =>
-                            router.push({
-                                pathname: '/duck/[duckId]',
-                                params: { duckId: String(item.duckId) },
-                            })
-                        }
+                    <View
+                        // accessibility stuff here for testing purposes
+                        accessibilityRole="article"
+                        accessibilityLabel={`${item.name}, ${item.ratingScore ?? 0} points`}
                         style={styles.card}
                     >
                         <Text style={styles.rank}>#{index + 1}</Text>
@@ -182,15 +180,13 @@ export default function LeaderboardScreen() {
                             </View>
                         )}
                         <View style={styles.details}>
-                            <Text style={styles.name} numberOfLines={1}>
-                                {item.name}
-                            </Text>
+                            <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
                             <Text style={styles.description}>
                                 {item.description || 'No description provided.'}
                             </Text>
                             <Text style={styles.score}>{item.ratingScore ?? 0} points</Text>
                         </View>
-                    </Pressable>
+                    </View>
                 )}
             />
 
@@ -237,13 +233,18 @@ export default function LeaderboardScreen() {
 
                             <View style={styles.modalActions}>
                                 <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Cancel"
                                     style={styles.cancelButton}
                                     onPress={() => setShowCreateModal(false)}
                                     disabled={creating}
                                 >
                                     <Text style={styles.cancelButtonText}>Cancel</Text>
                                 </Pressable>
+
                                 <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Create"
                                     style={[styles.submitButton, creating && styles.disabledButton]}
                                     onPress={() => void createDuck()}
                                     disabled={creating}
@@ -440,3 +441,4 @@ const styles = StyleSheet.create({
         opacity: 0.65,
     },
 });
+
