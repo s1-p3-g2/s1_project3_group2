@@ -37,7 +37,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 
 // Source: https://stackoverflow.com/questions/75482134/generating-unit-tests-for-my-service-implementations-on-the-spring-boot-applicat
-
+//Literally last 18 minute fix
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 @ExtendWith(MockitoExtension.class)
 public class RatingServiceTest {
 
