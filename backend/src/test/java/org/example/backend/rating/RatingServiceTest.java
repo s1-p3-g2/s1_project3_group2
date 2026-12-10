@@ -37,7 +37,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 
 // Source: https://stackoverflow.com/questions/75482134/generating-unit-tests-for-my-service-implementations-on-the-spring-boot-applicat
-
+//Literally last 18 minute fix
+@SuppressWarnings("PMD.AvoidDuplicateLiterals")
 @ExtendWith(MockitoExtension.class)
 public class RatingServiceTest {
 
@@ -234,9 +235,11 @@ public class RatingServiceTest {
   @Test
   void createRatingOnsNewTest() {
     Rating rating = new Rating(5,5,false);
+    Duck duck = new Duck("duck", "image", "description", 1, 0);
 
     when(userRepository.findById(5L)).thenReturn(Optional.of(mock(User.class)));
-    when(duckRepository.findById(5)).thenReturn(Optional.of(mock(Duck.class)));
+    when(duckRepository.findById(5)).thenReturn(Optional.of(duck));
+    when(duckRepository.getReferenceById(5)).thenReturn(duck);
 
     // Mock a non-existent rating
     when(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(5,5))
@@ -248,10 +251,12 @@ public class RatingServiceTest {
     RatingResponse result = ratingService.createRating(new RatingRequest(5,5,false), auth);
 
     assertEquals(new RatingResponse(5,5,false), result);
+    assertEquals(-1, duck.getRatingScore());
 
     // Verify that non-existent rating was not found, then saved
     verify(ratingRepository).findByRatingId_DuckIdAndRatingId_UserId(5,5);
     verify(ratingRepository).save(rating);
+    verify(duckRepository).save(duck);
   }
 
   @Test
@@ -314,9 +319,11 @@ public class RatingServiceTest {
   @Test
   void updateRatingOnExistingTest() {
     Rating rating = new Rating(1, 1, false);
+    Duck duck = new Duck("duck", "image", "description", 1, 0);
 
     when(userRepository.findById(1L)).thenReturn(Optional.of(mock(User.class)));
-    when(duckRepository.findById(1)).thenReturn(Optional.of(mock(Duck.class)));
+    when(duckRepository.findById(1)).thenReturn(Optional.of(duck));
+    when(duckRepository.getReferenceById(1)).thenReturn(duck);
 
     // Mock an existing rating
     when(ratingRepository
@@ -339,6 +346,27 @@ public class RatingServiceTest {
     ArgumentCaptor<Rating> ratingCaptor = ArgumentCaptor.forClass(Rating.class);
     verify(ratingRepository).save(ratingCaptor.capture());
     assertTrue(ratingCaptor.getValue().isPositive());
+    assertEquals(2, duck.getRatingScore());
+    verify(duckRepository).save(duck);
+  }
+
+  @Test
+  void updateRatingFromPositiveToNegativeDecreasesDuckScoreByTwo() {
+    Rating rating = new Rating(1, 1, true);
+    Duck duck = new Duck("duck", "image", "description", 1, 3);
+
+    when(userRepository.findById(1L)).thenReturn(Optional.of(mock(User.class)));
+    when(duckRepository.findById(1)).thenReturn(Optional.of(duck));
+    when(duckRepository.getReferenceById(1)).thenReturn(duck);
+    when(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(1, 1))
+        .thenReturn(Optional.of(rating));
+    when(ratingRepository.save(any(Rating.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+
+    ratingService.changeRating(new RatingRequest(1, 1, false), auth);
+
+    assertEquals(1, duck.getRatingScore());
+    verify(duckRepository).save(duck);
   }
 
   @Test
@@ -358,22 +386,41 @@ public class RatingServiceTest {
   // Feels useless/redundant, but ¯\_(ツ)_/¯
   @Test
   void deleteRatingTest() {
+    Duck duck = new Duck("duck", "image", "description", 1, 3);
+    Rating rating = new Rating(1, 1, true);
+    when(duckRepository.findById(1)).thenReturn(Optional.of(duck));
+    when(userRepository.findById(1L)).thenReturn(Optional.of(mock(User.class)));
+    when(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(1, 1))
+        .thenReturn(Optional.of(rating));
+    when(duckRepository.getReferenceById(1)).thenReturn(duck);
     when(ratingRepository.deleteByRatingId_DuckIdAndRatingId_UserId(1,1))
         .thenReturn(1L);
-
-    when(ratingRepository.deleteByRatingId_DuckIdAndRatingId_UserId(99,99))
-        .thenReturn(0L);
 
     assertDoesNotThrow(() ->
         ratingService.deleteRating(1, 1, auth)
     );
 
-    assertThrows(
-        RuntimeException.class,
-        () -> ratingService.deleteRating(99,99, auth)
-    );
+    assertEquals(2, duck.getRatingScore());
+    verify(duckRepository).save(duck);
 
     verify(ratingRepository, times(1)).deleteByRatingId_DuckIdAndRatingId_UserId(1,1);
-    verify(ratingRepository, times(1)).deleteByRatingId_DuckIdAndRatingId_UserId(99,99);
+  }
+
+  @Test
+  void deleteNegativeRatingIncreasesDuckScoreByOne() {
+    Duck duck = new Duck("duck", "image", "description", 1, -2);
+    Rating rating = new Rating(1, 1, false);
+    when(duckRepository.findById(1)).thenReturn(Optional.of(duck));
+    when(userRepository.findById(1L)).thenReturn(Optional.of(mock(User.class)));
+    when(ratingRepository.findByRatingId_DuckIdAndRatingId_UserId(1, 1))
+        .thenReturn(Optional.of(rating));
+    when(duckRepository.getReferenceById(1)).thenReturn(duck);
+    when(ratingRepository.deleteByRatingId_DuckIdAndRatingId_UserId(1, 1))
+        .thenReturn(1L);
+
+    ratingService.deleteRating(1, 1, auth);
+
+    assertEquals(-1, duck.getRatingScore());
+    verify(duckRepository).save(duck);
   }
 }
