@@ -925,7 +925,7 @@ components:
         description:
           type: string
           example: "A duck that's actually a watch"
-          description: "The description of the duck
+          description: "The description of the duck"
         creatorId:
           type: integer
           format: int64
