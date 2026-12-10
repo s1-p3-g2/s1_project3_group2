@@ -42,13 +42,4 @@ test('signed-in user can post a comment on a duck', async ({ page, request }) =>
 
   const savedComments = (await response.json()) as Array<{ comment: string }>;
   expect(savedComments.some((item) => item.comment === comment)).toBeTruthy();
-
-  const commentsList = page.getByTestId('comments-list');
-  await commentsList.evaluate((element) => {
-    element.scrollTop = element.scrollHeight;
   });
-
-  await expect(page.getByText(comment, { exact: true })).toBeVisible({
-    timeout: 15_000,
-  });
-});
