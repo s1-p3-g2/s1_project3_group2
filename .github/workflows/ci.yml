@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22.13.0'
           cache: npm
@@ -49,12 +49,30 @@ jobs:
       - name: Generate ephemeral E2E JWT secret
         run: echo "JWT_SECRET=$(openssl rand -base64 32 | tr -d '\n')" >> "$GITHUB_ENV"
 
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          check-latest: true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build API JAR
+        run: |
+          ./gradlew bootJar --no-daemon
+          cp "$(find build/libs -name '*.jar' ! -name '*-plain.jar' -print -quit)" app.jar
+
       - name: Start E2E services
-        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml up -d --build --wait
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml -f compose.ci.yaml up -d --build --wait
 
       - name: Show E2E service logs if startup failed
         if: ${{ failure() }}
-        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml logs --no-color db api
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml -f compose.ci.yaml \ logs --no-color db api
 
       - name: Wait for API
         run: |
@@ -74,11 +92,11 @@ jobs:
 
       - name: Show E2E service logs after test failure
         if: ${{ failure() }}
-        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml logs --no-color db api
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml -f compose.ci.yaml logs --no-color db api
 
       - name: Upload Playwright artifacts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: |
@@ -87,7 +105,7 @@ jobs:
 
       - name: Stop E2E services
         if: always()
-        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml down -v
+        run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml -f compose.ci.yaml down -v
 
   test:
     runs-on: ubuntu-latest

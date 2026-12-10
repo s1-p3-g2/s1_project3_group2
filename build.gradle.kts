@@ -11,7 +11,7 @@ plugins {
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     pmd                                               // Java Static Analysis
-    id("com.github.spotbugs") version "6.5.13"        // Java Static Analysis
+    id("com.github.spotbugs") version "6.5.15"        // Java Static Analysis
     checkstyle                                        // Java Static Analysis
     id("com.github.node-gradle.node") version "7.1.0" // Typescript/Javascript Static Analysis
     jacoco                                              // Java test coverage
@@ -63,7 +63,7 @@ dependencies {
     runtimeOnly("com.h2database:h2")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
 
-    spotbugs("com.github.spotbugs:spotbugs:4.9.3")
+    spotbugs("com.github.spotbugs:spotbugs:4.10.5")
     spotbugsPlugins("com.h3xstream.findsecbugs:findsecbugs-plugin:1.14.0")
     compileOnly("com.github.spotbugs:spotbugs-annotations:4.10.5")
 }
