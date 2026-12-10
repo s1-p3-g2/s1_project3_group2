@@ -1,7 +1,7 @@
 import AppTabs from '@/components/app-tabs';
 
 export const unstable_settings = {
-  initialRouteName: 'index',
+  anchor: 'index',
 };
 
 export default function TabsLayout() {

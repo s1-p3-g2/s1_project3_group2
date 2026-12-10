@@ -4,6 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { getAccessToken } from '@/services/auth';
+import AdminRatingsPanel from '@/components/ratings/AdminRatingsPanel';
+import { RatingsText, RatingsView } from '@/components/ratings/ratings-theme';
 
 /**
  * Admin-only screen for promoting and demoting users.
@@ -233,6 +235,14 @@ export default function ManageAdminsScreen() {
                             </View>
                         );
                     })}
+
+                    <RatingsView style={styles.ratingsSection}>
+                        <RatingsText type="title">Rating administration</RatingsText>
+                        <RatingsText themeColor="textSecondary">
+                            Manage ratings across users and ducks.
+                        </RatingsText>
+                        <AdminRatingsPanel />
+                    </RatingsView>
                 </>
             )}
         </ScrollView>
@@ -246,7 +256,7 @@ const styles = StyleSheet.create({
     },
     content: {
         width: '100%',
-        maxWidth: 600,
+        maxWidth: 960,
         alignSelf: 'center',
         padding: 24,
         gap: 12,
@@ -297,5 +307,14 @@ const styles = StyleSheet.create({
     },
     dimmed: {
         opacity: 0.6,
+    },
+    ratingsSection: {
+        width: '100%',
+        padding: 14,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 16,
+        backgroundColor: colors.backgroundElement,
+        gap: 12,
     },
 });

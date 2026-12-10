@@ -1,7 +1,7 @@
 import {ActivityIndicator, Button, FlatList, StyleSheet} from "react-native";
 import {getRatings, RatingResponse} from "@/services/ratings-api";
 import {useState} from "react";
-import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsStyles} from "./ratings-theme";
+import {RatingsText as ThemedText, RatingsView as ThemedView, ratingsColors, ratingsStyles} from "./ratings-theme";
 import {RatingResponseCard} from "./RatingResponseCard";
 import {BottomTabInset, MaxContentWidth, Spacing} from "@/constants/theme";
 
@@ -38,6 +38,7 @@ export default function ViewRatingsModule() {
         <ThemedView style={styles.safeArea}>
           <ThemedText type="subtitle">Get Duck Ratings</ThemedText>
           <Button
+              color={ratingsColors.primary}
               title={"Get Ratings"}
               onPress={viewRatings}
               disabled={loading}

@@ -26,7 +26,7 @@ The task:
 
 1. Creates `.env` from `.env.example` if needed.
 2. Starts an isolated PostgreSQL/API stack using `compose.e2e.yaml` and the `e2e` Spring profile.
-3. Installs `app` dependencies on a fresh checkout.
+3. Installs `app` dependencies on a fresh checkout, or repairs the install only when the Playwright executable is missing.
 4. Installs the Chromium, Firefox, and WebKit browsers if needed.
 5. Exports the Expo app with `expo export --platform web` and serves the static `app/dist` directory on port `8081` through `playwright.config.ts`.
 6. Runs the setup project and then the configured Chromium, Firefox, and WebKit slices.
@@ -39,10 +39,23 @@ cd app
 npm run test-playwright
 ```
 
+By default Playwright starts a fresh static web export on port `8081`. To
+intentionally reuse an existing server during local iteration, set
+`PLAYWRIGHT_REUSE_SERVER=true` before running the tests. Reusing a server can
+run stale frontend code if the export was not rebuilt.
+
 To debug interactively:
 
 ```powershell
 cd app
+npm run test-playwright-ui
+```
+
+UI mode does not run the authentication setup projects automatically. Refresh
+the saved user and admin states first when they may be stale:
+
+```powershell
+npm run test-playwright -- --project=setup --project=admin-setup
 npm run test-playwright-ui
 ```
 
@@ -133,7 +146,7 @@ An axe scan complements, but does not replace, keyboard and user-flow assertions
 
 ## Debugging failures
 
-The configuration retains a trace, screenshot, and video when a test fails. After a local failure, inspect the generated files under `app/test-results` and open a trace with:
+The configuration retains a trace, screenshot, and video when a test fails locally. CI traces are collected on the first retry, and CI also publishes the HTML report. After a local failure, inspect the generated files under `app/test-results` and open a trace with:
 
 ```powershell
 cd app

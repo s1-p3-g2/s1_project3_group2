@@ -13,9 +13,15 @@ export type RankingResponse = {
   position: number;
 };
 
-type ProblemDetails = {
-  detail?: unknown;
-  message?: unknown;
+export type RatingUserOption = {
+  userId: number;
+  username: string;
+  email: string;
+};
+
+export type RatingDuckOption = {
+  duckId: number;
+  name: string;
 };
 
 type RatingPage = {
@@ -101,12 +107,36 @@ export async function getDuckRanking(duckId: number): Promise<RankingResponse> {
   return request<RankingResponse>(`/api/v1/ratings/rank/${duckId}`);
 }
 
+let ratingUsersRequest: Promise<RatingUserOption[]> | undefined;
+let ratingDucksRequest: Promise<RatingDuckOption[]> | undefined;
+
+export function getRatingUsers(): Promise<RatingUserOption[]> {
+  if (!ratingUsersRequest) {
+    ratingUsersRequest = request<RatingUserOption[]>('/api/users').catch((error) => {
+      ratingUsersRequest = undefined;
+      throw error;
+    });
+  }
+  return ratingUsersRequest;
+}
+
+export function getRatingDucks(): Promise<RatingDuckOption[]> {
+  if (!ratingDucksRequest) {
+    ratingDucksRequest = request<RatingDuckOption[]>('/api/v1/ducks/allRanked').catch((error) => {
+      ratingDucksRequest = undefined;
+      throw error;
+    });
+  }
+  return ratingDucksRequest;
+}
+
 export async function deleteRating(userId: number, duckId: number): Promise<void> {
   await request<void>(`/api/v1/ratings/ducks/${duckId}/users/${userId}`, {method: 'DELETE'});
 }
 
-export async function getMyRatings(): Promise<RatingResponse[]> {
-  return pageContent(await request<RatingPage | RatingResponse[]>('/api/v1/ratings/me'));
+export async function getMyRatings(pageSize?: number): Promise<RatingResponse[]> {
+  const query = pageSize ? `?size=${pageSize}` : '';
+  return pageContent(await request<RatingPage | RatingResponse[]>(`/api/v1/ratings/me${query}`));
 }
 
 export async function getMyRating(duckId: number): Promise<RatingResponse> {

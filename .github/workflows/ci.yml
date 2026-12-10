@@ -77,8 +77,8 @@ jobs:
         run: docker compose -p rate-my-duck-e2e -f compose.yaml -f compose.e2e.yaml logs --no-color db api
 
       - name: Upload Playwright artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: |

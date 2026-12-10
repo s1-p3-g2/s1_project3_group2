@@ -293,7 +293,12 @@ val e2eNpmInstall = tasks.register<Exec>("e2eNpmInstall") {
     description = "Installs the frontend dependencies used by the E2E suite."
     group = "verification"
     dependsOn(e2eEnv)
-    onlyIf { !file("app/node_modules").exists() }
+    onlyIf {
+        val nodeModules = file("app/node_modules")
+        val playwrightBinary = file("app/node_modules/.bin/playwright")
+        val playwrightCommand = file("app/node_modules/.bin/playwright.cmd")
+        !nodeModules.exists() || (!playwrightBinary.exists() && !playwrightCommand.exists())
+    }
     workingDir(file("app"))
     commandLine(npmCommand, "ci")
 }
@@ -312,7 +317,18 @@ tasks.register<Exec>("e2e") {
     dependsOn(e2eBrowserInstall)
     finalizedBy(e2eDown)
     workingDir(file("app"))
-    commandLine(npmCommand, "run", "test-playwright", "--", "--reporter=line")
+    environment("PLAYWRIGHT_REUSE_SERVER", "false")
+    commandLine(npmCommand, "run", "test-playwright")
+}
+
+tasks.register<Exec>("e2eUi") {
+    description = "Starts the E2E stack and opens Playwright UI mode."
+    group = "verification"
+    dependsOn(e2eBrowserInstall)
+    finalizedBy(e2eDown)
+    workingDir(file("app"))
+    environment("PLAYWRIGHT_REUSE_SERVER", "false")
+    commandLine(npmCommand, "run", "test-playwright-ui")
 }
 
 
