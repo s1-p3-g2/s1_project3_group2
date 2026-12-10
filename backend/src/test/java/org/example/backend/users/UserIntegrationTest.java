@@ -14,15 +14,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * @author Victoria Ha
@@ -34,15 +31,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * Exercises user routes, services, and persistence together.
  */
-@Testcontainers
 @SpringBootTest
+@Import(org.example.backend.TestcontainersConfiguration.class)
 @AutoConfigureMockMvc(addFilters = false)
 class UserIntegrationTest {
 
-  @Container
-  @ServiceConnection
-  static PostgreSQLContainer postgres =
-      new PostgreSQLContainer("postgres:16-alpine");
   private static final String TYPE_PATH = "$.type";
   private static final String TITLE_PATH = "$.title";
   private static final String STATUS_PATH = "$.status";

@@ -20,8 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -31,9 +31,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * @author Victoria Ha
@@ -44,8 +41,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  *
  * @since 12/9/2026
  */
-@Testcontainers
 @SpringBootTest
+@Import(org.example.backend.TestcontainersConfiguration.class)
 @AutoConfigureMockMvc(addFilters = false)
 class AuthIntegrationTest {
 
@@ -55,11 +52,6 @@ class AuthIntegrationTest {
   private static final String DETAIL_PATH = "$.detail";
   private static final String BAD_REQUEST_TYPE =
       "urn:ratemyduck:problem:auth-bad-request";
-
-  @Container
-  @ServiceConnection
-  static PostgreSQLContainer postgres =
-      new PostgreSQLContainer("postgres:16-alpine");
 
   @Autowired
   private MockMvc mockMvc;

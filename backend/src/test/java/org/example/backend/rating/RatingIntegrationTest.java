@@ -20,20 +20,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@Testcontainers
 @SpringBootTest
+@Import(org.example.backend.TestcontainersConfiguration.class)
 @AutoConfigureMockMvc(addFilters = false)
 class RatingIntegrationTest {
 
@@ -42,13 +39,6 @@ class RatingIntegrationTest {
   private static final String USER_RATINGS_ENDPOINT = "/api/v1/ratings/users/";
   private static final String DUCK_USER_RATINGS_ENDPOINT = "/api/v1/ratings/ducks/%d/users/%d";
   private static final String TOTAL_ELEMENTS_PATH = "$.totalElements";
-
-  @Container
-  @ServiceConnection
-  static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine")
-      .withDatabaseName("ratemyduck")
-      .withUsername("test")
-      .withPassword("test");
 
   @Autowired
   private MockMvc mockMvc;

@@ -8,11 +8,16 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 // Provides test database configuration; not a JUnit test class.
 @SuppressWarnings("PMD.TestClassWithoutTestCases")
 @TestConfiguration(proxyBeanMethods = false)
-class TestcontainersConfiguration {
+public class TestcontainersConfiguration {
 
-    @Bean
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine")
+            .withDatabaseName("ratemyduck")
+            .withUsername("test")
+            .withPassword("test");
+
+    @Bean(destroyMethod = "")
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer("postgres:16-alpine");
+        return POSTGRES;
     }
 }
