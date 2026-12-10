@@ -38,9 +38,9 @@ class DuckIntegrationTest {
   @Container
   @ServiceConnection
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine")
-          .withDatabaseName("ratemyduck")
-          .withUsername("test")
-          .withPassword("test");
+      .withDatabaseName("ratemyduck")
+      .withUsername("test")
+      .withPassword("test");
 
   @Autowired
   private MockMvc mockMvc;
@@ -63,12 +63,12 @@ class DuckIntegrationTest {
     userRepository.deleteAll();
 
     User user = userService.findOrCreateUser(
-            "github", "duck-integration-user", "Duck Integration Tester", null,
-            "duck-integration-user@example.test");
+        "github", "duck-integration-user", "Duck Integration Tester", null,
+        "duck-integration-user@example.test");
     userId = Math.toIntExact(user.getUserId());
     duckId = duckRepository.save(new Duck(
-                    "Existing Duck", "https://example.com/existing-duck", "An existing duck", userId, 10))
-            .getDuckId();
+        "Existing Duck", "https://example.com/existing-duck", "An existing duck", userId, 10))
+        .getDuckId();
 
     SecurityContextHolder.getContext().setAuthentication(authentication());
   }
@@ -80,93 +80,93 @@ class DuckIntegrationTest {
 
   private JwtAuthenticationToken authentication() {
     Jwt jwt = Jwt.withTokenValue("duck-integration-test-token")
-            .header("alg", "HS256")
-            .subject(Integer.toString(userId))
-            .build();
+        .header("alg", "HS256")
+        .subject(Integer.toString(userId))
+        .build();
     return new JwtAuthenticationToken(jwt, List.of());
   }
 
   @Test
   void createDuckReturnsCreatedDuck() throws Exception {
     mockMvc.perform(post(DUCKS_ENDPOINT)
-                    .principal(authentication())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"New Duck\",\"imageLink\":"
-                            + "\"https://example.com/new-duck\",\"description\":\"A new duck\"}"))
-            .andExpect(status().isCreated())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.name").value("New Duck"))
-            .andExpect(jsonPath("$.imageLink").value("https://example.com/new-duck"))
-            .andExpect(jsonPath("$.description").value("A new duck"))
-            .andExpect(jsonPath("$.creatorId").value(userId))
-            .andExpect(jsonPath("$.duckId").isNumber());
+            .principal(authentication())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"name\":\"New Duck\",\"imageLink\":"
+                + "\"https://example.com/new-duck\",\"description\":\"A new duck\"}"))
+        .andExpect(status().isCreated())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(jsonPath("$.name").value("New Duck"))
+        .andExpect(jsonPath("$.imageLink").value("https://example.com/new-duck"))
+        .andExpect(jsonPath("$.description").value("A new duck"))
+        .andExpect(jsonPath("$.creatorId").value(userId))
+        .andExpect(jsonPath("$.duckId").isNumber());
   }
 
   @Test
   void createDuckRejectsBlankFields() throws Exception {
     mockMvc.perform(post(DUCKS_ENDPOINT)
-                    .principal(authentication())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"  \",\"imageLink\":\"https://example.com/duck\","
-                            + "\"description\":\"A duck\"}"))
-            .andExpect(status().isBadRequest())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-bad-request"))
-            .andExpect(jsonPath("$.title").value("Bad Request"))
-            .andExpect(jsonPath("$.status").value(400))
-            .andExpect(jsonPath("$.detail").value("The duck request is invalid."));
+            .principal(authentication())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"name\":\"  \",\"imageLink\":\"https://example.com/duck\","
+                + "\"description\":\"A duck\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-bad-request"))
+        .andExpect(jsonPath("$.title").value("Bad Request"))
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.detail").value("The duck request is invalid."));
   }
 
   @Test
   void createDuckRejectsNullFields() throws Exception {
     mockMvc.perform(post(DUCKS_ENDPOINT)
-                    .principal(authentication())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":null,\"imageLink\":\"https://example.com/duck\","
-                            + "\"description\":\"A duck\"}"))
-            .andExpect(status().isBadRequest())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-bad-request"))
-            .andExpect(jsonPath("$.title").value("Bad Request"))
-            .andExpect(jsonPath("$.status").value(400))
-            .andExpect(jsonPath("$.detail").value("The duck request is invalid."));
+            .principal(authentication())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"name\":null,\"imageLink\":\"https://example.com/duck\","
+                + "\"description\":\"A duck\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-bad-request"))
+        .andExpect(jsonPath("$.title").value("Bad Request"))
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.detail").value("The duck request is invalid."));
   }
 
   @Test
   void getDuckReturnsDuck() throws Exception {
     mockMvc.perform(get(DUCKS_ENDPOINT + "/" + duckId)
-                    .principal(authentication()))
-            .andExpect(status().isOk())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$.duckId").value(duckId))
-            .andExpect(jsonPath("$.name").value("Existing Duck"))
-            .andExpect(jsonPath("$.ratingScore").value(10));
+            .principal(authentication()))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(jsonPath("$.duckId").value(duckId))
+        .andExpect(jsonPath("$.name").value("Existing Duck"))
+        .andExpect(jsonPath("$.ratingScore").value(10));
   }
 
   @Test
   void getMissingDuckReturnsNotFound() throws Exception {
     mockMvc.perform(get(DUCKS_ENDPOINT + "/999999")
-                    .principal(authentication()))
-            .andExpect(status().isNotFound())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-not-found"))
-            .andExpect(jsonPath("$.title").value("Not Found"))
-            .andExpect(jsonPath("$.status").value(404))
-            .andExpect(jsonPath("$.detail")
-                    .value("No duck exists with the requested duck_id."));
+            .principal(authentication()))
+        .andExpect(status().isNotFound())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("urn:ratemyduck:problem:duck-not-found"))
+        .andExpect(jsonPath("$.title").value("Not Found"))
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.detail")
+            .value("No duck exists with the requested duck_id."));
   }
 
   @Test
   void getAllDucksRankedReturnsArray() throws Exception {
     duckRepository.save(new Duck(
-            "Higher Rated Duck", "https://example.com/higher", "A highly rated duck", userId, 20));
+        "Higher Rated Duck", "https://example.com/higher", "A highly rated duck", userId, 20));
 
     mockMvc.perform(get(DUCKS_ENDPOINT + "/allRanked")
-                    .principal(authentication()))
-            .andExpect(status().isOk())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-            .andExpect(jsonPath("$").isArray())
-            .andExpect(jsonPath("$.length()", org.hamcrest.Matchers.is(2)))
-            .andExpect(jsonPath("$[0].name").value("Higher Rated Duck"));
+            .principal(authentication()))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(jsonPath("$").isArray())
+        .andExpect(jsonPath("$.length()", org.hamcrest.Matchers.is(2)))
+        .andExpect(jsonPath("$[0].name").value("Higher Rated Duck"));
   }
 }

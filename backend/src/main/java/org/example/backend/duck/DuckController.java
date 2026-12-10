@@ -30,20 +30,20 @@ public class DuckController {
         this.duckService = duckService;
     }
 
-
+    
     @PostMapping("api/v1/ducks")
-    /**
-     * Takes in a post duck request
-     * @param pdr
-     * @param auth
-     * @return Reponse entity which tells you the status
-     * wrapping a PostDuckResponse which tells you what the new duck looks like
-     */
-    public ResponseEntity<PostDuckResponse> createDuck(@RequestBody PostDuckRequest pdr, Authentication auth){
-        PostDuckResponse createdDuck = duckService.createDuck(pdr, auth);
+        /**
+         * Takes in a post duck request
+         * @param pdr
+         * @param auth
+         * @return Reponse entity which tells you the status
+         * wrapping a PostDuckResponse which tells you what the new duck looks like
+         */
+        public ResponseEntity<PostDuckResponse> createDuck(@RequestBody PostDuckRequest pdr, Authentication auth){
+            PostDuckResponse createdDuck = duckService.createDuck(pdr, auth);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdDuck);
-
+            return ResponseEntity.status(HttpStatus.CREATED).body(createdDuck);
+            
     }
 
     /**

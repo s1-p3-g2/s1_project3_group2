@@ -23,7 +23,7 @@ class DuckControllerTest {
     private static final String DUCK_DESCRIPTION = "A mallard";
     private DuckService duckService;
     private DuckController controller;
-
+    
     @Mock
     private Authentication auth;
 
@@ -38,7 +38,7 @@ class DuckControllerTest {
         reset(duckService);
     }
 
-    @Test
+     @Test
     void getDuck_returnsDuckFromService() {
         Duck expected = new Duck(DUCK_NAME, "duck.png", DUCK_DESCRIPTION, 7, 42);
         expected.setDuckId(12);
@@ -53,12 +53,12 @@ class DuckControllerTest {
     @Test
     void getAllDucksRanked_returnsRankedDucksFromService() {
         List<Duck> expected = List.of(
-                new Duck(DUCK_NAME, "mallard.png", DUCK_DESCRIPTION, 7, 42),
-                new Duck("Pekin", "pekin.png", "A Pekin duck", 8, 35)
+            new Duck(DUCK_NAME, "mallard.png", DUCK_DESCRIPTION, 7, 42),
+            new Duck("Pekin", "pekin.png", "A Pekin duck", 8, 35)
         );
         when(duckService.getAllDuckRanked()).thenReturn(expected);
 
-        List<Duck> actual = controller.getAllDucksRanked();
+       List<Duck> actual = controller.getAllDucksRanked();
 
         assertEquals(expected, actual);
         verify(duckService).getAllDuckRanked();
