@@ -43,6 +43,10 @@ class UserIntegrationTest {
   @ServiceConnection
   static PostgreSQLContainer postgres =
       new PostgreSQLContainer("postgres:16-alpine");
+  private static final String TYPE_PATH = "$.type";
+  private static final String TITLE_PATH = "$.title";
+  private static final String STATUS_PATH = "$.status";
+  private static final String DETAIL_PATH = "$.detail";
 
   @Autowired
   private MockMvc mockMvc;
@@ -83,11 +87,11 @@ class UserIntegrationTest {
     mockMvc.perform(get("/api/users").principal(authentication(regularUserId)))
         .andExpect(status().isForbidden())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
+        .andExpect(jsonPath(TYPE_PATH)
             .value("urn:ratemyduck:problem:user-forbidden"))
-        .andExpect(jsonPath("$.title").value("Forbidden"))
-        .andExpect(jsonPath("$.status").value(403))
-        .andExpect(jsonPath("$.detail")
+        .andExpect(jsonPath(TITLE_PATH).value("Forbidden"))
+        .andExpect(jsonPath(STATUS_PATH).value(403))
+        .andExpect(jsonPath(DETAIL_PATH)
             .value("Administrator access is required"));
   }
 
@@ -96,11 +100,11 @@ class UserIntegrationTest {
     mockMvc.perform(get("/api/users"))
         .andExpect(status().isUnauthorized())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
+        .andExpect(jsonPath(TYPE_PATH)
             .value("urn:ratemyduck:problem:user-unauthorized"))
-        .andExpect(jsonPath("$.title").value("Unauthorized"))
-        .andExpect(jsonPath("$.status").value(401))
-        .andExpect(jsonPath("$.detail").value("Sign-in is required"));
+        .andExpect(jsonPath(TITLE_PATH).value("Unauthorized"))
+        .andExpect(jsonPath(STATUS_PATH).value(401))
+        .andExpect(jsonPath(DETAIL_PATH).value("Sign-in is required"));
   }
 
   @Test
@@ -133,11 +137,11 @@ class UserIntegrationTest {
                 """))
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
+        .andExpect(jsonPath(TYPE_PATH)
             .value("urn:ratemyduck:problem:user-bad-request"))
-        .andExpect(jsonPath("$.title").value("Bad Request"))
-        .andExpect(jsonPath("$.status").value(400))
-        .andExpect(jsonPath("$.detail")
+        .andExpect(jsonPath(TITLE_PATH).value("Bad Request"))
+        .andExpect(jsonPath(STATUS_PATH).value(400))
+        .andExpect(jsonPath(DETAIL_PATH)
             .value("Display name cannot be blank"));
 
     assertEquals(
@@ -153,10 +157,10 @@ class UserIntegrationTest {
             .content("{"))
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
+        .andExpect(jsonPath(TYPE_PATH)
             .value("urn:ratemyduck:problem:user-bad-request"))
-        .andExpect(jsonPath("$.status").value(400))
-        .andExpect(jsonPath("$.detail")
+        .andExpect(jsonPath(STATUS_PATH).value(400))
+        .andExpect(jsonPath(DETAIL_PATH)
             .value("The user request body is malformed or missing."));
   }
 
@@ -195,7 +199,7 @@ class UserIntegrationTest {
                 """))
         .andExpect(status().isForbidden())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
+        .andExpect(jsonPath(TYPE_PATH)
             .value("urn:ratemyduck:problem:user-forbidden"));
 
     assertFalse(userRepository.findById(regularUserId).orElseThrow().isAdmin());
@@ -211,11 +215,11 @@ class UserIntegrationTest {
                 """))
         .andExpect(status().isNotFound())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
+        .andExpect(jsonPath(TYPE_PATH)
             .value("urn:ratemyduck:problem:user-not-found"))
-        .andExpect(jsonPath("$.title").value("Not Found"))
-        .andExpect(jsonPath("$.status").value(404))
-        .andExpect(jsonPath("$.detail").value("User not found"));
+        .andExpect(jsonPath(TITLE_PATH).value("Not Found"))
+        .andExpect(jsonPath(STATUS_PATH).value(404))
+        .andExpect(jsonPath(DETAIL_PATH).value("User not found"));
   }
 
   private JwtAuthenticationToken authentication(long userId) {
