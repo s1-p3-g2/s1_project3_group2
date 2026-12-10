@@ -1,11 +1,17 @@
 package org.example.backend.auth;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import org.example.backend.users.User;
 import org.example.backend.users.UserRepository;
@@ -16,10 +22,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.web.client.RestClient;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -27,12 +38,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * @author Victoria Ha
  * @version 0.1.0
- * Description: this disables securityfilters so it verifies controlled and service responses. and tests invalid URI's
+ * Description: tests authentication routes, validation, user persistence, and JWT issuance.
+ *      <p>Security filters are disabled for controller-level assertions. The successful
+ *      GitHub test simulates provider responses without contacting GitHub.
+ *
  * @since 12/9/2026
- */
-
-/**
- * Exercises authentication routes, validation, and stored user lookup.
  */
 @Testcontainers
 @SpringBootTest
@@ -55,6 +65,8 @@ class AuthIntegrationTest {
   @Autowired
   private UserRepository userRepository;
 
+  @Autowired
+  private JwtTokenService jwtTokenService;
 
   private long userId;
 
@@ -185,6 +197,99 @@ class AuthIntegrationTest {
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.detail").value(
             "The authentication request body is malformed or missing."));
+  }
+
+  @Test
+  void githubLoginWithAllowedRedirectCreatesUserAndReturnsAppJwt()
+      throws Exception {
+
+    RestClient.Builder builder = RestClient.builder();
+    MockRestServiceServer github = MockRestServiceServer.bindTo(builder).build();
+
+    OAuthService oauthService = new OAuthService(
+        userService,
+        jwtTokenService,
+        builder,
+        "test-github-client",
+        "test-github-secret",
+        List.of("http://localhost:8081/auth"),
+        "test-google-client",
+        "test-google-secret",
+        List.of("http://localhost:8081/auth"));
+
+    MockMvc loginMvc = MockMvcBuilders
+        .standaloneSetup(new AuthController(oauthService))
+        .setControllerAdvice(new AuthExceptionHandler())
+        .build();
+
+    var expectedForm = new LinkedMultiValueMap<String, String>();
+    expectedForm.add("grant_type", "authorization_code");
+    expectedForm.add("client_id", "test-github-client");
+    expectedForm.add("client_secret", "test-github-secret");
+    expectedForm.add("code", "valid-test-code");
+    expectedForm.add("code_verifier", VALID_VERIFIER);
+    expectedForm.add("redirect_uri", "http://localhost:8081/auth");
+
+    github.expect(requestTo("https://github.com/login/oauth/access_token"))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(
+            org.springframework.test.web.client.match.MockRestRequestMatchers
+                .content().formData(expectedForm))
+        .andRespond(withSuccess(
+            "{\"access_token\":\"github-test-token\"}",
+            MediaType.APPLICATION_JSON));
+
+    github.expect(requestTo("https://api.github.com/user"))
+        .andRespond(withSuccess("""
+            {
+              "id": 987654,
+              "login": "GitHub Duck",
+              "avatar_url": "https://example.test/avatar.png"
+            }
+            """, MediaType.APPLICATION_JSON));
+
+    github.expect(requestTo("https://api.github.com/user/emails?per_page=100"))
+        .andRespond(withSuccess("""
+            [
+              {
+                "email": "new-github-user@example.test",
+                "primary": true,
+                "verified": true
+              }
+            ]
+            """, MediaType.APPLICATION_JSON));
+
+    String response = loginMvc.perform(post("/auth/github")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                  "code": "valid-test-code",
+                  "codeVerifier": "%s",
+                  "redirectUri": "http://localhost:8081/auth"
+                }
+                """.formatted(VALID_VERIFIER)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.token_type").value("Bearer"))
+        .andExpect(jsonPath("$.access_token").isNotEmpty())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+    github.verify();
+
+    User saved = userRepository
+        .findByProviderAndAuthSub("github", "987654")
+        .orElseThrow();
+
+    assertEquals("GitHub Duck", saved.getUsername());
+    assertEquals("new-github-user@example.test", saved.getEmail());
+
+    String token = JsonPath.read(response, "$.access_token");
+
+    assertNotNull(token);
+    assertEquals(
+        Long.toString(saved.getUserId()),
+        jwtTokenService.jwtDecoder().decode(token).getSubject());
   }
 
   private JwtAuthenticationToken authentication(long id) {
