@@ -35,7 +35,7 @@ type RatingPage = {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getAccessToken();
   const headers = new Headers(init.headers);
-  headers.set('Accept', 'application/json');
+  headers.set('Accept', 'application/json, application/problem+json');
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -55,8 +55,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!response.ok) {
-    const message = typeof body === 'object' && body !== null && 'message' in body
-      ? String(body.message)
+    const problem = body as ProblemDetails | null;
+    const message = typeof problem === 'object' && problem !== null && 'detail' in problem
+      ? String(problem.detail)
+      : typeof problem === 'object' && problem !== null && 'message' in problem
+        ? String(problem.message)
       : `Request failed: ${response.status}`;
     throw new Error(response.status === 401
       ? 'You must sign in before using ratings.'
