@@ -18,6 +18,15 @@ function response(body: unknown, status = 200) {
   } as Response;
 }
 
+function problemResponse(detail: string, status: number) {
+  return response({
+    type: 'urn:ratemyduck:problem:rating-not-found',
+    title: 'Not Found',
+    status,
+    detail,
+  }, status);
+}
+
 describe('ratings API client', () => {
   let fetchMock: FetchMock;
 
@@ -90,6 +99,15 @@ describe('ratings API client', () => {
     await expect(getMyRatings()).rejects.toThrow(
       'You must sign in before using ratings.',
     );
+  });
+
+  test('uses RFC 9457 detail for rating errors', async () => {
+    fetchMock.mockResolvedValue(problemResponse('Requested rating does not exist', 404));
+
+    await expect(getMyRatings()).rejects.toThrow('Requested rating does not exist');
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((init.headers as Headers).get('Accept')).toContain('application/problem+json');
   });
 });
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
