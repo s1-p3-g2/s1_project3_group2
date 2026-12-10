@@ -4,6 +4,6 @@ import java.util.List;
 import org.example.backend.comments.model.CommentEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface CommentsRepository extends JpaRepository<CommentEntity, Integer> {
+public interface CommentsRepository extends JpaRepository<CommentEntity, Long> {
     List<CommentEntity> findAllByDuckIdOrderByIdAsc(Integer duckId);
 }

@@ -1,13 +1,11 @@
 package org.example.backend.duck;
 
-/**
-   * The retrieved information from posting a duck.
-   *
-   */
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public record PostDuckResponse(
-    String name,
-    String imageLink,
-    String description,
-    int creatorId,
-    int duckId
-) {}
+        @JsonProperty("name") String name,
+        @JsonProperty("image_link") String imageLink,
+        @JsonProperty("description") String description,
+        @JsonProperty("creator_id") int creatorId,
+        @JsonProperty("duck_id") int duckId) {
+}

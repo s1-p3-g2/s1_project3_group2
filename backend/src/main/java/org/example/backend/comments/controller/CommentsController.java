@@ -7,6 +7,7 @@ import org.example.backend.comments.dto.CommentTextRequest;
 import org.example.backend.comments.dto.CreateCommentRequest;
 import org.example.backend.comments.service.CommentsService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -37,34 +38,39 @@ public class CommentsController {
     @PostMapping("/ducks/{duckId}/comments")
     public ResponseEntity<CommentResponse> create(
             @PathVariable Integer duckId,
-            @RequestBody CreateCommentRequest request) {
-        CommentResponse response = commentsService.create(duckId, request);
+            @RequestBody CreateCommentRequest request,
+            Authentication authentication) {
+        CommentResponse response = commentsService.create(duckId, request, authentication);
         return ResponseEntity.created(URI.create("/api/comments/" + response.commentId()))
                 .body(response);
     }
 
     @GetMapping("/comments/{commentId}")
-    public CommentResponse getById(@PathVariable Integer commentId) {
+    public CommentResponse getById(@PathVariable Long commentId) {
         return commentsService.getById(commentId);
     }
 
     @PutMapping("/comments/{commentId}")
     public CommentResponse replace(
-            @PathVariable Integer commentId,
-            @RequestBody CommentTextRequest request) {
-        return commentsService.replace(commentId, request);
+            @PathVariable Long commentId,
+            @RequestBody CommentTextRequest request,
+            Authentication authentication) {
+        return commentsService.replace(commentId, request, authentication);
     }
 
     @PatchMapping("/comments/{commentId}")
     public CommentResponse patch(
-            @PathVariable Integer commentId,
-            @RequestBody CommentTextRequest request) {
-        return commentsService.patch(commentId, request);
+            @PathVariable Long commentId,
+            @RequestBody CommentTextRequest request,
+            Authentication authentication) {
+        return commentsService.patch(commentId, request, authentication);
     }
 
     @DeleteMapping("/comments/{commentId}")
-    public ResponseEntity<Void> delete(@PathVariable Integer commentId) {
-        commentsService.delete(commentId);
+    public ResponseEntity<Void> delete(
+            @PathVariable Long commentId,
+            Authentication authentication) {
+        commentsService.delete(commentId, authentication);
         return ResponseEntity.noContent().build();
     }
 }

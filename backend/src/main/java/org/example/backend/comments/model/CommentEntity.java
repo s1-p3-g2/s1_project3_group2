@@ -14,7 +14,7 @@ public class CommentEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   @Column(name = "comment_id")
-  private Integer id;
+  private Long id;
 
   @Column(name = "user_id", nullable = false)
   private Integer userId;
@@ -34,11 +34,11 @@ public class CommentEntity {
     this.comment = comment;
   }
 
-  public Integer getId() {
+  public Long getId() {
     return id;
   }
 
-  public void setId(Integer id) {
+  public void setId(Long id) {
     this.id = id;
   }
 
@@ -54,21 +54,6 @@ public class CommentEntity {
     this.userId = userId;
   }
 
-  /*
-   SPOTBUGS WARNING: NM_METHOD_NAMING_CONVENTION
-     https://docs.pmd-code.org/pmd-doc-7.24.0/pmd_rules_java_errorprone.html#avoidfieldnamematchingmethodname
-     Doesn't like CommentEntity.Id() method, changed method to not start with a capital letter
-  */
-  /*
-   PMD WARNING: AvoidFieldNameMatchingMethodName ️
-     https://docs.pmd-code.org/pmd-doc-7.24.0/pmd_rules_java_errorprone.html#avoidfieldnamematchingmethodname
-     Doesn't like CommentEntity.Id() method
-   spotbugs WARNING: NM_METHOD_NAMING_CONVENTION
-     doesnt like method Id()
-  */
-//12/7/26 - victoria removed the method public Interger Id because it a) gets rid of the pmd errors mentioned
-//          b) it also is redundant since you already have a getID method.. so it just doesnt rly make sense
-//          c) you don't have a field for the text body of the comment. why????
   public void setDuckId(Integer duckId) {
     this.duckId = duckId;
   }

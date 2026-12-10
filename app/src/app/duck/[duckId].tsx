@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import { CommentsSection } from '@/components/ui/comments-section';
+import { CommentsSection, type DisplayComment } from '@/components/ui/comments-section';
 import { DuckProfile } from '@/components/ui/duck-profile';
 import { getAccessToken } from '@/services/auth';
 import { API_URL } from '@/services/service-constants';
@@ -29,19 +29,9 @@ type ApiComment = {
   comment: string;
 };
 
-type DisplayComment = {
-  id: number;
-  authorId: number;
-  authorName: string;
-  text: string;
-  createdAt: string;
-};
-
 async function fetchJson<T>(path: string, signal: AbortSignal): Promise<T> {
-  const token = getAccessToken();
   const response = await fetch(`${API_URL}${path}`, {
     signal,
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
 
   if (!response.ok) {
@@ -51,15 +41,33 @@ async function fetchJson<T>(path: string, signal: AbortSignal): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function fetchRanking(
+  duckId: number,
+  signal: AbortSignal,
+): Promise<DuckRanking | null> {
+  const path = `/api/v1/ratings/rank/${duckId}`;
+  const response = await fetch(`${API_URL}${path}`, { signal });
+
+  // Ducks without any ratings are not included in the ranking query.
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`Request failed (${response.status}) for ${path}`);
+  }
+
+  return (await response.json()) as DuckRanking;
+}
+
 export default function DuckDetailsScreen() {
   const { duckId: duckIdParam } = useLocalSearchParams<{ duckId: string }>();
   const duckId = Number(duckIdParam);
 
   const [duck, setDuck] = useState<Duck | null>(null);
-  const [position, setPosition] = useState(0);
+  const [position, setPosition] = useState<number | null>(null);
   const [comments, setComments] = useState<DisplayComment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [commentError, setCommentError] = useState<string | null>(null);
+  const [submittingComment, setSubmittingComment] = useState(false);
 
   useEffect(() => {
     if (!Number.isInteger(duckId) || duckId <= 0) {
@@ -77,22 +85,20 @@ export default function DuckDetailsScreen() {
       try {
         const [duckData, ranking, apiComments] = await Promise.all([
           fetchJson<Duck>(`/api/v1/ducks/${duckId}`, controller.signal),
-          fetchJson<DuckRanking>(`/api/v1/ratings/rank/${duckId}`, controller.signal),
+          fetchRanking(duckId, controller.signal),
           fetchJson<ApiComment[]>(`/api/ducks/${duckId}/comments`, controller.signal),
         ]);
 
         if (controller.signal.aborted) return;
 
         setDuck(duckData);
-        setPosition(ranking.position);
+        setPosition(ranking?.position ?? null);
         setComments(
           apiComments.map((comment) => ({
             id: comment.comment_id,
             authorId: comment.user_id,
             authorName: `User #${comment.user_id}`,
             text: comment.comment,
-            // The comments API currently does not return a creation date.
-            createdAt: '',
           })),
         );
       } catch (requestError) {
@@ -114,6 +120,51 @@ export default function DuckDetailsScreen() {
 
     return () => controller.abort();
   }, [duckId]);
+
+  async function addComment(text: string): Promise<boolean> {
+    const token = getAccessToken();
+    if (!token) {
+      setCommentError('Sign in to add a comment.');
+      return false;
+    }
+
+    setSubmittingComment(true);
+    setCommentError(null);
+    try {
+      const response = await fetch(`${API_URL}/api/ducks/${duckId}/comments`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ comment: text }),
+      });
+
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null) as { detail?: string } | null;
+        throw new Error(problem?.detail ?? `Could not post comment (${response.status}).`);
+      }
+
+      const savedComment = await response.json() as ApiComment;
+      setComments((current) => [
+        ...current,
+        {
+          id: savedComment.comment_id,
+          authorId: savedComment.user_id,
+          authorName: `User #${savedComment.user_id}`,
+          text: savedComment.comment,
+        },
+      ]);
+      return true;
+    } catch (requestError) {
+      setCommentError(
+        requestError instanceof Error ? requestError.message : 'Could not post comment.',
+      );
+      return false;
+    } finally {
+      setSubmittingComment(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -144,7 +195,13 @@ export default function DuckDetailsScreen() {
       />
 
       <View style={styles.comments}>
-        <CommentsSection comments={comments} />
+        <CommentsSection
+          comments={comments}
+          error={commentError}
+          isSignedIn={Boolean(getAccessToken())}
+          isSubmitting={submittingComment}
+          onSubmit={addComment}
+        />
       </View>
     </View>
   );

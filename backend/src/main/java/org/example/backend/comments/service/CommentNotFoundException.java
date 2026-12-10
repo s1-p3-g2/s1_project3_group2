@@ -6,7 +6,7 @@ public class CommentNotFoundException extends RuntimeException {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    public CommentNotFoundException(Integer commentId) {
+    public CommentNotFoundException(Long commentId) {
         super("Comment " + commentId + " was not found");
     }
 }

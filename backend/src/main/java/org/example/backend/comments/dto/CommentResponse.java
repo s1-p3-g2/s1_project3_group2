@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import org.example.backend.comments.model.CommentEntity;
 
 public record CommentResponse(
-        @JsonProperty("comment_id") Integer commentId,
+        @JsonProperty("comment_id") Long commentId,
         @JsonProperty("user_id") Integer userId,
         @JsonProperty("duck_id") Integer duckId,
         String comment) {

@@ -225,6 +225,167 @@ paths:
         '404': { description: The caller or target user record was not found. }
         '409': { description: The target has a missing or blank stored email and the role was left unchanged. }
 
+  /api/ducks/{duckId}/comments:
+    get:
+      tags: [Comments]
+      operationId: listDuckComments
+      summary: List comments for a duck
+      description: Public endpoint. Comment authorship is provided by the API response.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/DuckId'
+      responses:
+        '200':
+          description: Comments for the duck, ordered by comment ID.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Comments]
+      operationId: createDuckComment
+      summary: Add a comment as the authenticated user
+      description: The author is derived from the verified JWT; any user ID sent by a client is ignored.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DuckId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentTextRequest'
+      responses:
+        '201':
+          description: Comment created.
+          headers:
+            Location:
+              description: URL of the created comment.
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/comments/{commentId}:
+    get:
+      tags: [Comments]
+      operationId: getComment
+      summary: Get a comment
+      description: Public endpoint.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      responses:
+        '200':
+          description: The requested comment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Comments]
+      operationId: replaceComment
+      summary: Replace the text of the authenticated user's comment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentTextRequest'
+      responses:
+        '200':
+          description: Comment updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags: [Comments]
+      operationId: updateComment
+      summary: Update the text of the authenticated user's comment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentTextRequest'
+      responses:
+        '200':
+          description: Comment updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Comments]
+      operationId: deleteComment
+      summary: Delete the authenticated user's comment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommentId'
+      responses:
+        '204':
+          description: Comment deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/example: # TODO: Delete before releasing
     get:
       tags: [ Unregistered, Users, Ducks ]
@@ -656,70 +817,6 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/v1/ducks:
-    post:
-      tags: [ User, Ducks ]
-      operationId: 'createDuck'
-      security:
-        - bearerAuth: []
-      summary: 'Add a duck with a default rating of 0'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PostDuckRequest'
-      responses:
-        '201':
-          description: Duck created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PostDuckResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /api/v1/ducks/{duckId}:
-    get:
-      tags: [ User, Ducks ]
-      operationId: 'getDuck'
-      security:
-        - bearerAuth: []
-      summary: "get a single ducks details"
-      parameters:
-        - $ref: '#/components/parameters/DuckId'
-      responses:
-        '200':
-          description: a duck object
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Ducks'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  /api/v1/ducks/allRanked:
-    get:
-      tags: [ User, Ducks ]
-      operationId: 'getAllDuckRanked'
-      security: 
-        - bearerAuth: []
-      summary: "Get all the ducks in the database ranked by score order descending"
-      responses: 
-        '200':
-            description: a list of all ducks in a specific order.
-            content:
-              application/json:
-                schema:
-                  $ref: '#/components/schemas/Ducks'
-        '401':
-            $ref: '#/components/responses/Unauthorized'
 
 components:
   securitySchemes:
@@ -990,7 +1087,7 @@ components:
 
     Ducks:
       type: object
-      required: [ duckId, name, imageLink, description, creatorId, ratingScore]
+      required: [ duckId, name, imageLink, description, creatorId, ratingScore, position ]
       properties:
         duckId:
           type: integer
@@ -1015,12 +1112,11 @@ components:
           format: int64
           example: 132
           description: The current difference between positive and negative ratings.
-
-    PostDuckRequest:
-      type: object
-    
-    PostDuckResponse:
-      type: object
+        position:
+          type: integer
+          format: int64
+          example: 1
+          description: The position of the duck in the list of all ducks.
 
     User:
       type: object
@@ -1136,30 +1232,41 @@ components:
           format: int64
           example: 3
 
-    Comments:
+    CommentResponse:
       type: object
-      required: [ commentId, userId, duckId, comment ]
+      required: [ comment_id, user_id, duck_id, comment ]
       properties:
-        commentId:
+        comment_id:
           type: integer
           format: int64
           example: 42
-        userId:
+        user_id:
           type: integer
           format: int64
           example: 7
-        duckId:
+        duck_id:
           type: integer
           format: int64
           example: 42
         comment:
           type: string
-          maxLength: 1000
+          maxLength: 500
+          example: "This is a comment."
+
+    CommentTextRequest:
+      type: object
+      required: [ comment ]
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 500
+          pattern: '\S'
           example: "This is a comment."
 
     Role: # Represents DB enum
       type: string
-      enum: [ USER, ADMIN ]
+      enum: [ USER, CULLER, CURATOR, ADMIN ]
 
     Problem:
       description: RFC 9457 Problem Details for operations that reference this schema.

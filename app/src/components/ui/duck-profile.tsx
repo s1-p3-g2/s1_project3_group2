@@ -8,7 +8,7 @@ type DuckProfileProps = {
   description: string;
   ratingScore: number;
   creatorId: number;
-  position: number;
+  position: number | null;
 };
 
 export function DuckProfile({
@@ -32,7 +32,7 @@ export function DuckProfile({
       <Text>{description}</Text>
       <Text>Rating: {ratingScore}</Text>
       <Text>Creator ID: {creatorId}</Text>
-      <Text>Rank: {position}</Text>
+      <Text>Rank: {position ?? 'Unranked'}</Text>
     </View>
   );
 }

@@ -92,7 +92,7 @@ class DuckIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.name").value("Test Mallard"))
-                .andExpect(jsonPath("$.imageLink").value("https://example.test/mallard.png"))
+                .andExpect(jsonPath("$.image_link").value("https://example.test/mallard.png"))
                 .andExpect(jsonPath("$.description")
                         .value("A duck created by an integration test."))
                 .andExpect(jsonPath("$.creator_id").value(creatorId))
