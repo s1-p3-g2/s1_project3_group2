@@ -94,9 +94,9 @@ export default function LeaderboardScreen() {
                 },
                 body: JSON.stringify({
                     name: duckName.trim(),
-                    image_link: imageLink.trim(),
+                    imageLink: imageLink.trim(),
                     description: description.trim(),
-                    creator_id: parsedCreatorId,
+                    creatorId: parsedCreatorId,
                 }),
             });
 

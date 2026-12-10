@@ -25,7 +25,7 @@ type DuckRanking = {
 type ApiComment = {
   comment_id: number;
   user_id: number;
-  duck_id: number;
+  duckId: number;
   comment: string;
 };
 
