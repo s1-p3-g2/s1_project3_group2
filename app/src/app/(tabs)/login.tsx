@@ -308,7 +308,9 @@ export default function LoginScreen() {
     }
 
     const githubLoginAvailable = Boolean(GITHUB_CLIENT_ID);
-    const googleLoginAvailable = Boolean(GOOGLE_CLIENT_ID);
+    const googleLoginAvailable =
+        Boolean(GOOGLE_CLIENT_ID) &&
+        (Platform.OS !== 'web' || Boolean(googleRequest));
 
     return (
         <View style={styles.container}>
@@ -376,7 +378,7 @@ export default function LoginScreen() {
                             styles.button,
                             styles.googleButton,
                             pressed && styles.pressed,
-                            (checkingLogin || !googleRequest || !googleLoginAvailable)
+                            (checkingLogin || !googleLoginAvailable)
                             && styles.disabled,
                         ]}
                     >
