@@ -50,6 +50,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class AuthIntegrationTest {
 
   private static final String VALID_VERIFIER = "a".repeat(43);
+  private static final String TYPE_PATH = "$.type";
+  private static final String STATUS_PATH = "$.status";
+  private static final String DETAIL_PATH = "$.detail";
+  private static final String BAD_REQUEST_TYPE =
+      "urn:ratemyduck:problem:auth-bad-request";
 
   @Container
   @ServiceConnection
@@ -103,11 +108,11 @@ class AuthIntegrationTest {
     mockMvc.perform(get("/api/me"))
         .andExpect(status().isUnauthorized())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
+        .andExpect(jsonPath(TYPE_PATH)
             .value("urn:ratemyduck:problem:auth-unauthorized"))
         .andExpect(jsonPath("$.title").value("Unauthorized"))
-        .andExpect(jsonPath("$.status").value(401))
-        .andExpect(jsonPath("$.detail").value("Sign-in is required"));
+        .andExpect(jsonPath(STATUS_PATH).value(401))
+        .andExpect(jsonPath(DETAIL_PATH).value("Sign-in is required"));
   }
 
   @Test
@@ -118,11 +123,11 @@ class AuthIntegrationTest {
             .principal(authentication(userId + 999999)))
         .andExpect(status().isNotFound())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
+        .andExpect(jsonPath(TYPE_PATH)
             .value("urn:ratemyduck:problem:auth-not-found"))
         .andExpect(jsonPath("$.title").value("Not Found"))
-        .andExpect(jsonPath("$.status").value(404))
-        .andExpect(jsonPath("$.detail").value("User not found"));
+        .andExpect(jsonPath(STATUS_PATH).value(404))
+        .andExpect(jsonPath(DETAIL_PATH).value("User not found"));
   }
 
   @Test
@@ -137,11 +142,11 @@ class AuthIntegrationTest {
                 """.formatted(VALID_VERIFIER)))
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
-            .value("urn:ratemyduck:problem:auth-bad-request"))
+        .andExpect(jsonPath(TYPE_PATH)
+            .value(BAD_REQUEST_TYPE))
         .andExpect(jsonPath("$.title").value("Bad Request"))
-        .andExpect(jsonPath("$.status").value(400))
-        .andExpect(jsonPath("$.detail")
+        .andExpect(jsonPath(STATUS_PATH).value(400))
+        .andExpect(jsonPath(DETAIL_PATH)
             .value("Authorization code is required"));
   }
 
@@ -158,10 +163,10 @@ class AuthIntegrationTest {
                 """))
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
-            .value("urn:ratemyduck:problem:auth-bad-request"))
-        .andExpect(jsonPath("$.status").value(400))
-        .andExpect(jsonPath("$.detail")
+        .andExpect(jsonPath(TYPE_PATH)
+            .value(BAD_REQUEST_TYPE))
+        .andExpect(jsonPath(STATUS_PATH).value(400))
+        .andExpect(jsonPath(DETAIL_PATH)
             .value("PKCE verifier must contain 43–128 allowed characters"));
   }
 
@@ -178,10 +183,10 @@ class AuthIntegrationTest {
                 """.formatted(VALID_VERIFIER)))
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
-            .value("urn:ratemyduck:problem:auth-bad-request"))
-        .andExpect(jsonPath("$.status").value(400))
-        .andExpect(jsonPath("$.detail")
+        .andExpect(jsonPath(TYPE_PATH)
+            .value(BAD_REQUEST_TYPE))
+        .andExpect(jsonPath(STATUS_PATH).value(400))
+        .andExpect(jsonPath(DETAIL_PATH)
             .value("Redirect URI is not allowed"));
   }
 
@@ -192,10 +197,10 @@ class AuthIntegrationTest {
             .content("{"))
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.type")
-            .value("urn:ratemyduck:problem:auth-bad-request"))
-        .andExpect(jsonPath("$.status").value(400))
-        .andExpect(jsonPath("$.detail").value(
+        .andExpect(jsonPath(TYPE_PATH)
+            .value(BAD_REQUEST_TYPE))
+        .andExpect(jsonPath(STATUS_PATH).value(400))
+        .andExpect(jsonPath(DETAIL_PATH).value(
             "The authentication request body is malformed or missing."));
   }
 
