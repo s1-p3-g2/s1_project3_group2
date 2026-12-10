@@ -1,0 +1,14 @@
+# Multi-stage Dockerfile
+#Stage 1 Jar
+FROM eclipse-temurin:21-jre-jammy
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy gradle build from root
+COPY app.jar app.jar
+
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]
