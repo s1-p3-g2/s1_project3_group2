@@ -40,6 +40,7 @@ class RatingIntegrationTest {
   private static final String RATINGS_ENDPOINT = "/api/v1/ratings";
   private static final String DUCK_RATINGS_ENDPOINT = "/api/v1/ratings/ducks/";
   private static final String USER_RATINGS_ENDPOINT = "/api/v1/ratings/users/";
+  private static final String DUCK_USER_RATINGS_ENDPOINT = "/api/v1/ratings/ducks/%d/users/%d";
   private static final String TOTAL_ELEMENTS_PATH = "$.totalElements";
 
   @Container
@@ -147,7 +148,7 @@ class RatingIntegrationTest {
   void httpRatingGetTest() throws Exception {
     ratingRepository.save(new Rating(userId, duckId, false));
 
-    mockMvc.perform(get(DUCK_RATINGS_ENDPOINT + duckId + "/users/" + userId)
+    mockMvc.perform(get(String.format(DUCK_USER_RATINGS_ENDPOINT, duckId, userId))
             .principal(adminAuthentication()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.isPositive").value(false));
@@ -167,7 +168,7 @@ class RatingIntegrationTest {
   @Test
   void httpRatingDeleteTest() throws Exception {
     ratingRepository.save(new Rating(userId, duckId, false));
-    mockMvc.perform(delete(DUCK_RATINGS_ENDPOINT + duckId + "/users/" + userId)
+    mockMvc.perform(delete(String.format(DUCK_USER_RATINGS_ENDPOINT, duckId, userId))
             .principal(adminAuthentication()))
         .andExpect(status().isNoContent());
 
@@ -201,7 +202,7 @@ class RatingIntegrationTest {
 
   @Test
   void ratingErrorsUseRfc9457ProblemDetails() throws Exception {
-    mockMvc.perform(get(DUCK_RATINGS_ENDPOINT + duckId + "/users/" + userId)
+    mockMvc.perform(get(String.format(DUCK_USER_RATINGS_ENDPOINT, duckId, userId))
             .principal(adminAuthentication()))
         .andExpect(status().isNotFound())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -213,11 +214,11 @@ class RatingIntegrationTest {
 
   @Test
   void missingRatingReturnsNotFound() throws Exception {
-    mockMvc.perform(get(DUCK_RATINGS_ENDPOINT + duckId + "/users/" + userId)
+    mockMvc.perform(get(String.format(DUCK_USER_RATINGS_ENDPOINT, duckId, userId))
             .principal(adminAuthentication()))
         .andExpect(status().isNotFound());
 
-    mockMvc.perform(delete(USER_RATINGS_ENDPOINT + userId + "/ducks/" + duckId)
+    mockMvc.perform(delete(String.format(DUCK_USER_RATINGS_ENDPOINT, duckId, userId))
             .principal(adminAuthentication()))
         .andExpect(status().isNotFound());
   }
@@ -245,7 +246,7 @@ class RatingIntegrationTest {
   void alternateDeleteRouteDeletesRating() throws Exception {
     ratingRepository.save(new Rating(userId, duckId, false));
 
-    mockMvc.perform(delete(USER_RATINGS_ENDPOINT + userId + "/ducks/" + duckId)
+    mockMvc.perform(delete(String.format(DUCK_USER_RATINGS_ENDPOINT, duckId, userId))
             .principal(adminAuthentication()))
         .andExpect(status().isNoContent());
 
