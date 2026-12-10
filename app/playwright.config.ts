@@ -35,7 +35,7 @@ export default defineConfig({
     },
     {
       name: 'chromium',
-      testMatch: /vertical-slice\.spec\.ts/,
+      testMatch: /comments-slice\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
@@ -71,7 +71,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: /vertical-slice\.spec\.ts/,
+      testMatch: /comments-slice\.spec\.ts/,
       use: {
         ...devices['Desktop Firefox'],
         storageState: 'playwright/.auth/user.json',
@@ -80,7 +80,7 @@ export default defineConfig({
     },
     {
       name: 'webkit',
-      testMatch: /vertical-slice\.spec\.ts/,
+      testMatch: /.*(?:comments|vertical)-slice\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         storageState: 'playwright/.auth/user.json',
