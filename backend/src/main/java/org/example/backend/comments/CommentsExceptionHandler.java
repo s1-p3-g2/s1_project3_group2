@@ -1,10 +1,6 @@
 package org.example.backend.comments;
 
 import java.net.URI;
-import org.example.backend.comments.controller.CommentsController;
-import org.example.backend.comments.service.CommentForbiddenException;
-import org.example.backend.comments.service.CommentNotFoundException;
-import org.example.backend.comments.service.InvalidCommentException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;

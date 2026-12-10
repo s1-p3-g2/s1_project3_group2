@@ -1,11 +1,6 @@
-package org.example.backend.comments.service;
+package org.example.backend.comments;
 
 import java.util.List;
-import org.example.backend.comments.dto.CommentResponse;
-import org.example.backend.comments.dto.CommentTextRequest;
-import org.example.backend.comments.dto.CreateCommentRequest;
-import org.example.backend.comments.model.CommentEntity;
-import org.example.backend.comments.repository.CommentsRepository;
 import org.example.backend.duck.DuckRepository;
 import org.example.backend.users.User;
 import org.example.backend.users.UserService;
@@ -16,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-@Transactional
 public class CommentsService {
 
     private static final int MAX_COMMENT_LENGTH = 500;
@@ -48,6 +42,7 @@ public class CommentsService {
         return CommentResponse.from(findById(commentId));
     }
 
+    @Transactional
     public CommentResponse create(
             Integer duckId,
             CreateCommentRequest request,
@@ -62,6 +57,7 @@ public class CommentsService {
                 new CommentEntity(authorId, duckId, text)));
     }
 
+    @Transactional
     public CommentResponse replace(
             Long commentId,
             CommentTextRequest request,
@@ -80,6 +76,7 @@ public class CommentsService {
         return replace(commentId, request, authentication);
     }
 
+    @Transactional
     public void delete(Long commentId, Authentication authentication) {
         User author = userService.requireUser(authentication);
         commentsRepository.delete(findOwnedComment(commentId, author));

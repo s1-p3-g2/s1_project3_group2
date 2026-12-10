@@ -24,7 +24,7 @@ test('signed-in user can post a comment on a duck', async ({ page, request }) =>
   }).click();
   await expect(page.getByText('Comments', { exact: true })).toBeVisible();
 
-  const commentsPath = `/api/ducks/${duck.duckId}/comments`;
+  const commentsPath = `/api/v1/ducks/${duck.duckId}/comments`;
   await page.getByRole('textbox', { name: 'Write a comment' }).fill(comment);
   const postResponsePromise = page.waitForResponse(
     (response) =>

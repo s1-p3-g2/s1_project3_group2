@@ -1,4 +1,4 @@
-package org.example.backend.comments.model;
+package org.example.backend.comments;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

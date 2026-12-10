@@ -1,4 +1,4 @@
-package org.example.backend.comments.service;
+package org.example.backend.comments;
 
 import java.io.Serial;
 

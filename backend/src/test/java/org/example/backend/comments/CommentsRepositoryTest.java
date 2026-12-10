@@ -1,30 +1,19 @@
-package org.example.backend.comments.repository;
+package org.example.backend.comments;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import org.example.backend.comments.model.CommentEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.springframework.context.annotation.Import;
 
-@Testcontainers
 @DataJpaTest
+@Import(org.example.backend.TestcontainersConfiguration.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class CommentsRepositoryTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine")
-            .withDatabaseName("ratemyduck")
-            .withUsername("test")
-            .withPassword("test");
 
     @Autowired
     private CommentsRepository commentsRepository;

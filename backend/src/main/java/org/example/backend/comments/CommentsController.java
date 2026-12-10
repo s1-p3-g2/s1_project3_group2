@@ -1,11 +1,7 @@
-package org.example.backend.comments.controller;
+package org.example.backend.comments;
 
 import java.net.URI;
 import java.util.List;
-import org.example.backend.comments.dto.CommentResponse;
-import org.example.backend.comments.dto.CommentTextRequest;
-import org.example.backend.comments.dto.CreateCommentRequest;
-import org.example.backend.comments.service.CommentsService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 public class CommentsController {
 
     private final CommentsService commentsService;
@@ -41,7 +37,7 @@ public class CommentsController {
             @RequestBody CreateCommentRequest request,
             Authentication authentication) {
         CommentResponse response = commentsService.create(duckId, request, authentication);
-        return ResponseEntity.created(URI.create("/api/comments/" + response.commentId()))
+        return ResponseEntity.created(URI.create("/api/v1/comments/" + response.commentId()))
                 .body(response);
     }
 

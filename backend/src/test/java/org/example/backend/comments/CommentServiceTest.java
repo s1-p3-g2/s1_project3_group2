@@ -10,14 +10,6 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
-import org.example.backend.comments.dto.CommentTextRequest;
-import org.example.backend.comments.dto.CreateCommentRequest;
-import org.example.backend.comments.model.CommentEntity;
-import org.example.backend.comments.repository.CommentsRepository;
-import org.example.backend.comments.service.CommentForbiddenException;
-import org.example.backend.comments.service.CommentNotFoundException;
-import org.example.backend.comments.service.CommentsService;
-import org.example.backend.comments.service.InvalidCommentException;
 import org.example.backend.duck.DuckRepository;
 import org.example.backend.users.User;
 import org.example.backend.users.UserService;

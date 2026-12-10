@@ -23,8 +23,8 @@ type DuckRanking = {
 };
 
 type ApiComment = {
-  comment_id: number;
-  user_id: number;
+  commentId: number;
+  userId: number;
   duckId: number;
   comment: string;
 };
@@ -86,7 +86,7 @@ export default function DuckDetailsScreen() {
         const [duckData, ranking, apiComments] = await Promise.all([
           fetchJson<Duck>(`/api/v1/ducks/${duckId}`, controller.signal),
           fetchRanking(duckId, controller.signal),
-          fetchJson<ApiComment[]>(`/api/ducks/${duckId}/comments`, controller.signal),
+          fetchJson<ApiComment[]>(`/api/v1/ducks/${duckId}/comments`, controller.signal),
         ]);
 
         if (controller.signal.aborted) return;
@@ -95,9 +95,9 @@ export default function DuckDetailsScreen() {
         setPosition(ranking?.position ?? null);
         setComments(
           apiComments.map((comment) => ({
-            id: comment.comment_id,
-            authorId: comment.user_id,
-            authorName: `User #${comment.user_id}`,
+            id: comment.commentId,
+            authorId: comment.userId,
+            authorName: `User #${comment.userId}`,
             text: comment.comment,
           })),
         );
@@ -131,7 +131,7 @@ export default function DuckDetailsScreen() {
     setSubmittingComment(true);
     setCommentError(null);
     try {
-      const response = await fetch(`${API_URL}/api/ducks/${duckId}/comments`, {
+      const response = await fetch(`${API_URL}/api/v1/ducks/${duckId}/comments`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -149,9 +149,9 @@ export default function DuckDetailsScreen() {
       setComments((current) => [
         ...current,
         {
-          id: savedComment.comment_id,
-          authorId: savedComment.user_id,
-          authorName: `User #${savedComment.user_id}`,
+          id: savedComment.commentId,
+          authorId: savedComment.userId,
+          authorName: `User #${savedComment.userId}`,
           text: savedComment.comment,
         },
       ]);
