@@ -1,6 +1,5 @@
 package org.example.backend.rating;
 
-import org.example.backend.duck.Duck;
 import org.example.backend.duck.DuckRepository;
 import org.example.backend.rating.dtos.DuckRankingResponse;
 import org.example.backend.rating.dtos.RatingRequest;
@@ -161,6 +160,7 @@ public class RatingService {
     ) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "createRating: Invalid request, rating already exists");
     }
+    
     return ratingResponseInit(ratingRepository.save(ratingInit(request)));
   }
 
@@ -198,6 +198,7 @@ public class RatingService {
         .orElseThrow(() ->
             new ResponseStatusException(HttpStatus.NOT_FOUND, "changeRating: Requested rating does not exist")
         );
+
     // Flips boolean value of rating, can only change boolean
     result.setPositive(request.isPositive());
     return ratingResponseInit(ratingRepository.save(result));
@@ -255,6 +256,9 @@ public class RatingService {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "changeMyRating: Desired rating is the same as the current rating");
     }
+
+    System.out.println("Reached past here");
+
     result.setPositive(isPositive);
     return ratingResponseInit(ratingRepository.save(result));
   }
@@ -273,6 +277,7 @@ public class RatingService {
             new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "deleteMyRating: Rating not found")
         );
+
     ratingRepository.delete(result);
   }
 
@@ -297,6 +302,7 @@ public class RatingService {
         .isPresent()) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "makeMyRating: Rating already exists");
     }
+
     // Uses a custom mapping function
     return ratingResponseInit(ratingRepository.save(new Rating((int) userId, duckId, isPositive)));
   }
