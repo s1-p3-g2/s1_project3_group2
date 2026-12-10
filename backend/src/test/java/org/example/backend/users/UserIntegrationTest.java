@@ -27,7 +27,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /**
  * @author Victoria Ha
  * @version 0.1.0
- * Description: tests the exceptionhandlers
+ * Description: tests the exceptionhandlers. passes 'happy endings', and fails 'unintended routes'
  * @since 12/9/2026
  */
 
