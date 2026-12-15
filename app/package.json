@@ -4,7 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.24",
-    "@testing-library/react-native": "^14.1.0",
+    "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "expo": "~58.0.20",
     "expo-auth-session": "~58.0.20",
